@@ -1708,7 +1708,7 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void humanTopUserAgentsByResultType_countsPageWhenFaviconIsRequested() {
+    void humanTopUserAgentsByResultType_excludesPageWhenOnlyFaviconIsRequested() {
         Instant base = Instant.now().plus(210, ChronoUnit.DAYS);
         repository.saveEntries("logs/human-favicon-test.gz", List.of(
                 entryAt(base, "19.19.19.19", UA_CHROME_MACOS, "/"),
@@ -1718,7 +1718,7 @@ class DashboardServiceIntegrationTest {
         var result = dashboardService.humanTopUserAgentsByResultType(
                 base.minusSeconds(10), base.plus(2, ChronoUnit.HOURS), 10);
 
-        assertTrue(result.stream().anyMatch(r -> "Chrome / macOS".equals(r.name())));
+        assertFalse(result.stream().anyMatch(r -> "Chrome / macOS".equals(r.name())));
     }
 
     @Test

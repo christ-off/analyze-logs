@@ -137,8 +137,9 @@ public class DashboardService {
     // visits, while scrapers do fetch it (without ever fetching the svgs).
     @SuppressWarnings("java:S1075") // fixed site path, not a deployment-specific URI
     private static final String HUMAN_EVIDENCE_SVG_PATTERN = "/assets/svgs/%.svg";
-    // Site icons fetched by browsers (favicon, iOS home-screen icon) count as evidence too.
-    private static final String HUMAN_EVIDENCE_ICON_LIST = "'/favicon.ico','/apple-touch-icon.png'";
+    // The iOS home-screen icon counts as evidence too; /favicon.ico deliberately does not.
+    @SuppressWarnings("java:S1075") // fixed site path, not a deployment-specific URI
+    private static final String HUMAN_EVIDENCE_ICON = "/apple-touch-icon.png";
     // Only Hit/Miss responses count as real traffic — Error and FunctionGeneratedResponse rows
     // (scanners, filtered requests) are excluded from these predicates. RefreshHit counts as a Hit.
     private static final String RESULT_TYPE_HIT_OR_MISS =
@@ -179,7 +180,7 @@ public class DashboardService {
     // datetime() reformats to a space-separated string that would sort before/after it inconsistently in
     // the BETWEEN comparison below, since cloudfront_logs.timestamp is TEXT compared lexicographically.
     private static String humanEvidencePredicate(String column) {
-        return "(" + column + " LIKE '" + HUMAN_EVIDENCE_SVG_PATTERN + "' OR " + column + " IN (" + HUMAN_EVIDENCE_ICON_LIST + "))";
+        return "(" + column + " LIKE '" + HUMAN_EVIDENCE_SVG_PATTERN + "' OR " + column + " = '" + HUMAN_EVIDENCE_ICON + "')";
     }
 
     private static String withinOneHourExistsClause(String alias, String evidencePredicate) {
