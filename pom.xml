@@ -19,7 +19,7 @@
     <properties>
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <aws.sdk.version>2.59.15</aws.sdk.version>
+        <aws.sdk.version>2.59.16</aws.sdk.version>
         <sqlite.version>3.54.1.0</sqlite.version>
         <taikai.version>3.0.1</taikai.version>
         <jacoco.version>0.8.16</jacoco.version>
