@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class AsnController extends DateRangeController {
+class AsnController extends DateRangeController {
 
     @GetMapping("/asn")
     public String asn(

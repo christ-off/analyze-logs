@@ -30,7 +30,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-public class ApiController {
+class ApiController {
 
     private static final Logger log = LoggerFactory.getLogger(ApiController.class);
     private static final int MAIN_PAGE_TOP_LIMIT = 20;

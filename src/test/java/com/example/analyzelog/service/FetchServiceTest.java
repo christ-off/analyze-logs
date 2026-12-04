@@ -29,7 +29,7 @@ class FetchServiceTest {
     @Mock CloudFrontLogParser parser;
     @Mock LogRepository repository;
     @Mock AppProperties props;
-    @Mock AppProperties.AwsProperties awsProps;
+    @Mock AppProperties.Aws awsProps;
 
     @InjectMocks FetchService fetchService;
 

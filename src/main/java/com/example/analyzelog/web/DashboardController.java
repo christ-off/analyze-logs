@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class DashboardController extends DateRangeController {
+class DashboardController extends DateRangeController {
 
     private final DashboardService dashboardService;
     private final AppProperties appProperties;

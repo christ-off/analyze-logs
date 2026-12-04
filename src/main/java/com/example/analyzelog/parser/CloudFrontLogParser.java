@@ -23,7 +23,7 @@ import java.util.Optional;
 public class CloudFrontLogParser {
 
     private static final Logger log = LoggerFactory.getLogger(CloudFrontLogParser.class);
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public List<CloudFrontLogEntry> parse(String content) {
         List<String> lines = content.lines().toList();
@@ -60,7 +60,7 @@ public class CloudFrontLogParser {
 
     public Optional<CloudFrontLogEntry> parseLine(String line) {
         try {
-            JsonNode n = mapper.readTree(line);
+            JsonNode n = MAPPER.readTree(line);
             var row = new HashMap<String, String>();
             for (var entry : n.properties()) {
                 row.put(entry.getKey(), entry.getValue().asString());

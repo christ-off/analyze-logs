@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class BotAnalysisController extends DateRangeController {
+class BotAnalysisController extends DateRangeController {
 
     @GetMapping("/bot-analysis")
     public String botAnalysis(

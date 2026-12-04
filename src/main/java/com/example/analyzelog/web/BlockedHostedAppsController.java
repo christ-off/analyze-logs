@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class BlockedHostedAppsController extends DateRangeController {
+class BlockedHostedAppsController extends DateRangeController {
 
     @GetMapping("/blocked-hosted-apps")
     public String blockedHostedApps(

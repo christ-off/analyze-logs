@@ -1,0 +1,3 @@
+com.enofex.taikai.checks.ForbiddenFilesCheck
+com.enofex.taikai.checks.MavenWrapperCheck
+com.enofex.taikai.checks.RequiredFilesCheck

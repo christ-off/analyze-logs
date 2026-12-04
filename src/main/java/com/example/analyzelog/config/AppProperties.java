@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(
-        AwsProperties aws,
+        Aws aws,
         String dbPath,
         int topLimit,
         int topDetailLimit,
@@ -14,5 +14,5 @@ public record AppProperties(
         String robotsUrl,
         int firefoxEsrVersion) {
 
-    public record AwsProperties(String region, String bucket, String prefix) {}
+    public record Aws(String region, String bucket, String prefix) {}
 }

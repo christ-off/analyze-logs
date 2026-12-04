@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class CountriesController extends DateRangeController {
+class CountriesController extends DateRangeController {
 
     @GetMapping("/countries")
     public String countries(

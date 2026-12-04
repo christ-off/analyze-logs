@@ -1,8 +1,6 @@
 package com.example.analyzelog.repository;
 
 import com.example.analyzelog.model.CloudFrontLogEntry;
-import com.example.analyzelog.service.EdgeLocationResolver;
-import com.example.analyzelog.service.ReloadableClassifierService;
 import com.example.analyzelog.util.TimestampFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -18,13 +16,11 @@ import java.util.List;
 public class LogRepository {
 
     private final JdbcTemplate jdbc;
-    private final ReloadableClassifierService classifier;
-    private final EdgeLocationResolver edgeLocationResolver;
+    private final LogEntryEnricher enricher;
 
-    public LogRepository(JdbcTemplate jdbc, ReloadableClassifierService classifier, EdgeLocationResolver edgeLocationResolver) {
+    public LogRepository(JdbcTemplate jdbc, LogEntryEnricher enricher) {
         this.jdbc = jdbc;
-        this.classifier = classifier;
-        this.edgeLocationResolver = edgeLocationResolver;
+        this.enricher = enricher;
     }
 
     public boolean isAlreadyFetched(String s3Key) {
@@ -61,8 +57,8 @@ public class LogRepository {
                                     e.edgeDetailedResultType(),
                                     e.contentType(),
                                     e.country(),
-                                    classifier.classify(e.userAgent()),
-                                    edgeLocationResolver.extractIata(e.edgeLocation()),
+                                    enricher.uaName(e.userAgent()),
+                                    enricher.edgeLocationIata(e.edgeLocation()),
                                     e.asn()})
                             .toList());
         }

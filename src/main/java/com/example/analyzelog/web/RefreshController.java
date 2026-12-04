@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-public class RefreshController {
+class RefreshController {
 
     private final FetchService fetchService;
 

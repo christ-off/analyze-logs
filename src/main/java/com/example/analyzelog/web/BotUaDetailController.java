@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class BotUaDetailController extends DateRangeController {
+class BotUaDetailController extends DateRangeController {
 
     private final DashboardService dashboardService;
 

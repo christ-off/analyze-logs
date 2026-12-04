@@ -21,7 +21,7 @@ public class AsnInfoService {
     // The CSV has no category, hence the JSON.
     static final String JSON_URL = "https://raw.githubusercontent.com/quantcdn/asn-info/master/as.json";
 
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final RestClient restClient;
     private final AsnInfoRepository repository;
@@ -49,7 +49,7 @@ public class AsnInfoService {
     // Streams the array one element at a time: the whole file never sits in memory as a tree.
     static List<AsnInfo> parseJson(InputStream json) {
         var entries = new ArrayList<AsnInfo>();
-        try (JsonParser parser = mapper.createParser(json)) {
+        try (JsonParser parser = MAPPER.createParser(json)) {
             if (parser.nextToken() != JsonToken.START_ARRAY) {
                 throw new IllegalStateException("Expected a JSON array of ASNs");
             }

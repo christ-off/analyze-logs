@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class FeedReadersController extends DateRangeController {
+class FeedReadersController extends DateRangeController {
 
     @GetMapping("/feed-readers")
     public String feedReaders(

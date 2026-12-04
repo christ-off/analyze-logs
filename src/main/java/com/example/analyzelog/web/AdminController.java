@@ -14,7 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin")
-public class AdminController {
+class AdminController {
 
     private static final String FLASH_MESSAGE   = "flashMessage";
     private static final String FLASH_ERROR     = "flashError";

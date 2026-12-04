@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-public class AsnInfoController {
+class AsnInfoController {
 
     private static final Logger log = LoggerFactory.getLogger(AsnInfoController.class);
 
