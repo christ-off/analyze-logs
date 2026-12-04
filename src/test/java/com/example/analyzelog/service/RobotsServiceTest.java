@@ -347,7 +347,7 @@ class RobotsServiceTest {
 
     // robots.txt is served from src/test/resources/robots-snapshot.txt, never from the live site:
     // the suite must stay green when the blog is down, rate-limited or blocked. @Primary so this
-    // client wins over AppConfig's real one, which keeps the URL assertion without any network access.
+    // client wins over AppConfiguration's real one, which keeps the URL assertion without any network access.
     @TestConfiguration
     static class RobotsTxtFixture {
         @Bean
@@ -355,7 +355,7 @@ class RobotsServiceTest {
             return new FixtureRequestFactory(fixtureText());
         }
 
-        // Distinct name: AppConfig already registers a bean called "restClient", and bean
+        // Distinct name: AppConfiguration already registers a bean called "restClient", and bean
         // definition overriding is off by default. @Primary is what makes RobotsService take this one.
         @Bean
         @Primary

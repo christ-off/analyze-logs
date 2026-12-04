@@ -53,6 +53,8 @@ class ArchitectureTest {
                         .noInjectionIntoStaticFields()
                         .noSelfInvocationOfProxiedMethods()
                         .boot(BootConfigurer::applicationClassShouldResideInPackage)
+                        .configurations(configurations -> configurations
+                                .namesShouldEndWithConfiguration())
                         .properties(properties -> properties
                                 .namesShouldEndWithProperties()
                                 .shouldBeAnnotatedWithConfigurationProperties()
