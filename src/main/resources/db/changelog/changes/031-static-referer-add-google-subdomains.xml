@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- The Google rule only matched hosts starting with "google.", so subdomains such as
+         search.google.com surfaced as their own referer in Top Referers instead of being
+         grouped under Google. The leading dot avoids false matches on look-alike domains
+         like evilgoogle.com. -->
+    <changeSet id="031-static-referer-add-google-subdomains" author="analyze-logs">
+        <sql>
+            INSERT INTO static_referer (label, domain, domain_starts_with, domain_ends_with) VALUES
+            ('Google', NULL, NULL, '.google.com')
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

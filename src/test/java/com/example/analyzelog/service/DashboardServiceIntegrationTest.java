@@ -1162,6 +1162,7 @@ class DashboardServiceIntegrationTest {
                 entryWithReferer("https://www.google.com/search?q=other"),
                 entryWithReferer("https://google.fr/search?q=test"),
                 entryWithReferer("www.google.com/search?q=schemeless"),          // schemeless Google
+                entryWithReferer("https://search.google.com/search?q=test"),     // google subdomain
                 entryWithReferer("https://www.facebook.com/page"),
                 entryWithReferer("https://www.babelio.com/livres/test"),
                 entryWithReferer("https://www.qwant.com/?q=test"),
@@ -1176,7 +1177,8 @@ class DashboardServiceIntegrationTest {
         var result = dashboardService.topReferers(from, Instant.now().plusSeconds(5), 10);
         var map = result.stream().collect(java.util.stream.Collectors.toMap(NameCount::name, NameCount::count));
 
-        assertEquals(4L, map.get("Google"), "all google.* referers including schemeless must be grouped");
+        assertEquals(5L, map.get("Google"), "all google.* referers including schemeless and subdomains must be grouped");
+        assertFalse(map.containsKey("search.google.com"), "google subdomains must not surface as their own referer");
         assertEquals(1L, map.get("Facebook"));
         assertEquals(1L, map.get("Babelio"));
         assertEquals(1L, map.get("Bing"));
