@@ -154,12 +154,6 @@ class ApiController {
         return dashboardService.topBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
-    @GetMapping("/probable-bots")
-    public List<NameResultTypeCount> probableBots(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
-        return dashboardService.probableBots(range.from(), range.to(), appProperties.topLimit());
-    }
-
     @GetMapping("/browser-config")
     public List<SiteConfigFetcher> browserConfig(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);

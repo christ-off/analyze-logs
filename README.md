@@ -124,7 +124,6 @@ Sections, all scoped to the selected date range:
 | Section | Detection signal |
 |---------|-----------------|
 | **Most Active Bots** | Known bots ranked by request count. |
-| **Top Probable Bots** | IPs that fetched `/robots.txt` and then crawled another URL within 1 hour using the same IP and user agent. |
 | **Site Config Fetchers** | Browsers that requested `robots.txt`, `ads.txt`, `sitemap.xml`, `humans.txt`, `llms.txt`, `ai.txt` or `security.txt` — real browsers never do. |
 | **Bots Skipping Robots.txt** | Known bots active in the range that have never requested `/robots.txt` (checked across the full log). |
 | **Robots.txt Disobedient Bots** | Known bots that requested a path their `robots.txt` group disallows (a bot with no named group falls back to `User-agent: *`; `/robots.txt` itself is always allowed). Requires a **Refresh Robots** to load the latest rules. |

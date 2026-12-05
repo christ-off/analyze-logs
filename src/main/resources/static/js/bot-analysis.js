@@ -1,36 +1,8 @@
 'use strict';
 
 import { initRefresh } from './refresh.js';
-import { buildBaseParams, escapeHtml, resultTotal, stackedBar, uaRequestsUrl, loadSimpleTable } from './utils.js';
+import { buildBaseParams, escapeHtml, stackedBar, uaRequestsUrl, loadSimpleTable } from './utils.js';
 import { loadUaChart } from './dashboard-charts.js';
-
-function loadBotTable(url, tbodyId, emptyMsg) {
-    fetch(url)
-        .then(r => r.json())
-        .then(data => {
-            const tbody = document.getElementById(tbodyId);
-            if (!tbody) return;
-            if (data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted">${emptyMsg}</td></tr>`;
-                return;
-            }
-            const maxTotal = Math.max(...data.map(resultTotal));
-            tbody.innerHTML = data.map(bot => `<tr>
-                <td><a href="${uaRequestsUrl(bot.name)}">${escapeHtml(bot.name)}</a></td>
-                <td class="text-end">${resultTotal(bot).toLocaleString()}</td>
-                <td class="align-middle px-2">${stackedBar(bot, maxTotal)}</td>
-            </tr>`).join('');
-        })
-        .catch(() => {
-            const tbody = document.getElementById(tbodyId);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Failed to load data.</td></tr>';
-        });
-}
-
-function loadProbableBots() {
-    const p = buildBaseParams({});
-    loadBotTable('/api/probable-bots?' + p, 'probableBotsTable', 'No extless-only bots found for the selected date range.');
-}
 
 export function loadBrowserConfigFetches() {
     const p = buildBaseParams({});
@@ -109,7 +81,6 @@ export function loadAllCharts() {
 
     const p = buildBaseParams({});
     loadUaChart('chartTopBots', `top-bots?${p}`);
-    loadProbableBots();
     loadBrowserConfigFetches();
     loadDisobedientSection();
     loadObedientSection();

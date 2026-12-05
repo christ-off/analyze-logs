@@ -886,27 +886,6 @@ public class DashboardService {
         return queryDailyByResultType(sql, args.toArray());
     }
 
-    public List<NameResultTypeCount> probableBots(Instant from, Instant to, int limit) {
-        return jdbc.query("""
-                SELECT c.user_agent as name,
-                SUM(CASE WHEN uri_stem NOT LIKE '%.%' AND uri_stem != '/' AND edge_response_result_type IN ('Hit','RefreshHit') THEN 1 ELSE 0 END) AS hit,
-                SUM(CASE WHEN uri_stem NOT LIKE '%.%' AND uri_stem != '/' AND edge_response_result_type = 'Miss' THEN 1 ELSE 0 END) AS miss,
-                SUM(CASE WHEN uri_stem NOT LIKE '%.%' AND uri_stem != '/' AND edge_response_result_type IN ('FunctionGeneratedResponse','FunctionExecutionError','FunctionThrottledError') THEN 1 ELSE 0 END) AS function,
-                SUM(CASE WHEN uri_stem NOT LIKE '%.%' AND uri_stem != '/' AND edge_response_result_type = 'Error' THEN 1 ELSE 0 END) AS error,
-                SUM(CASE WHEN uri_stem NOT LIKE '%.%' AND uri_stem != '/' THEN 1 ELSE 0 END) AS extless_pages,
-                SUM(CASE WHEN uri_stem LIKE '%.%' AND uri_stem NOT IN ('/robots.txt', '/sitemap.xml', '/ads.txt') THEN 1 ELSE 0 END) AS assets
-                FROM cloudfront_logs c
-                WHERE c.user_agent != ''
-                  AND c.timestamp >= ? AND c.timestamp < ?
-                GROUP BY c.user_agent
-                HAVING extless_pages > 5 AND assets = 0
-                ORDER BY hit + miss + function + error DESC
-                LIMIT ?
-                """,
-                NAME_RESULT_TYPE_COUNT_MAPPER,
-                TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), limit);
-    }
-
     public List<NameResultTypeCount> refererTopUrlsByResultType(String refererLabel, Instant from, Instant to, int limit) {
         return urlsByResultType("referer LIKE ?", List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), "%" + refererLabel + "%"), limit);
     }

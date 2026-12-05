@@ -341,30 +341,6 @@ class ApiControllerTest {
     }
 
     @Test
-    void probableBotsReturnsJson() {
-        when(dashboardService.probableBots(any(Instant.class), any(Instant.class), anyInt()))
-                .thenReturn(List.of(
-                        new NameResultTypeCount("Googlebot/2.1", 100, 30, 10, 10),
-                        new NameResultTypeCount("Bingbot/2.0",    80, 20, 10, 10),
-                        new NameResultTypeCount("YandexBot/3.0",  60, 15,  5, 10)));
-
-        assertThat(mvc.get().uri("/api/probable-bots")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .hasStatusOk()
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
-                .bodyJson()
-                .extractingPath("$[0].name").isEqualTo("Googlebot/2.1");
-
-        assertThat(mvc.get().uri("/api/probable-bots")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$[0].hit").isEqualTo(100);
-    }
-
-    @Test
     void robotsDisobedientReturnsJson() {
         when(robotsService.findDisobedientBots(any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(new DisobedientBot("Googlebot", 10, 8, 2, 0, 0)));
