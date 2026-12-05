@@ -15,23 +15,11 @@ export function loadBrowserConfigFetches() {
 
 // Shared by the three robots.txt sections: a UA/count/stacked-bar table keyed by `userAgent`.
 function loadUaStatsTable(url, tbodyId, emptyMsg) {
-    fetch(url)
-        .then(r => r.json())
-        .then(data => {
-            const tbody = document.getElementById(tbodyId);
-            if (!tbody) return;
-            tbody.innerHTML = data.length === 0
-                ? `<tr><td colspan="3" class="text-center text-muted py-3">${emptyMsg}</td></tr>`
-                : data.map(b => `<tr>
-                    <td><a href="${uaRequestsUrl(b.userAgent)}">${escapeHtml(b.userAgent)}</a></td>
-                    <td class="text-end">${b.count.toLocaleString()}</td>
-                    <td class="align-middle px-2">${stackedBar(b, null)}</td>
-                </tr>`).join('');
-        })
-        .catch(() => {
-            const tbody = document.getElementById(tbodyId);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Failed to load data.</td></tr>';
-        });
+    loadSimpleTable(url, tbodyId, 3, b => `<tr>
+        <td><a href="${uaRequestsUrl(b.userAgent)}">${escapeHtml(b.userAgent)}</a></td>
+        <td class="text-end">${b.count.toLocaleString()}</td>
+        <td class="align-middle px-2">${stackedBar(b, null)}</td>
+    </tr>`, emptyMsg);
 }
 
 export function loadDisobedientSection() {

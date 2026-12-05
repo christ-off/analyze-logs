@@ -129,8 +129,6 @@ Sections, all scoped to the selected date range:
 | **Robots.txt Disobedient Bots** | Known bots that requested a path their `robots.txt` group disallows (a bot with no named group falls back to `User-agent: *`; `/robots.txt` itself is always allowed). Requires a **Refresh Robots** to load the latest rules. |
 | **Robots.txt Obedient Bots** | Known bots that fetched `/robots.txt` and never requested a path disallowed for them; the count is their other content requests (excluding `/robots.txt`); the bar covers all their requests. |
 
-The **Bot vs Human Traffic Over Time** chart shows daily request volume split between known bots (AI Bots, Search Bots, Other Bots, Apps) and human browsers.
-
 Date range presets and custom date picker are shared with the main dashboard.
 
 ### Social Referrals page

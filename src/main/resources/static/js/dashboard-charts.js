@@ -12,8 +12,8 @@ export function loadUaChart(canvasId, endpoint) {
 }
 
 // The "countries" bar chart shared by the dashboard row ("Top Countries") and url-detail
-// ("Top Countries"): a horizontal stacked bar over the page's own endpoint, rendered into `canvasId`, with every row linking to
-// /country-detail.
+// ("Top Countries"): a horizontal stacked bar over the page's own endpoint, rendered into
+// `canvasId`, with every row linking to /country-detail.
 export function loadCountriesChart(canvasId, endpoint) {
     Charts.loadChart(endpoint, data => Charts.horizontalStackedBar(canvasId, data,
         d => detailUrl('/country-detail', { country: d.code })));

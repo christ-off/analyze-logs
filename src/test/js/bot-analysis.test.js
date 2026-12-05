@@ -14,7 +14,6 @@ vi.mock('../../main/resources/static/js/utils.js', async (importOriginal) => ({
     ...(await importOriginal()),
     buildBaseParams: vi.fn(() => 'from=2026-01-01&to=2026-01-31'),
     escapeHtml:      vi.fn((s) => s),
-    readMeta:        vi.fn(() => '2026-01-01'),
     stackedBar:      vi.fn(() => ''),
     uaRequestsUrl:   vi.fn((ua) => `/ua-requests?ua=${ua}`),
     detailUrl:       vi.fn((path, params) => `${path}?${new URLSearchParams(params).toString()}`),
@@ -167,7 +166,7 @@ describe('loadRobotsSkippedBots', () => {
     });
 });
 
-describe('bot signal tables', () => {
+describe('loadBrowserConfigFetches', () => {
     beforeEach(() => {
         document.body.innerHTML = `
             <table><tbody id="browserConfigTable"></tbody></table>
