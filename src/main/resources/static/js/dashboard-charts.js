@@ -11,9 +11,8 @@ export function loadUaChart(canvasId, endpoint) {
         d => detailUrl('/ua-detail', { ua: d.name })));
 }
 
-// The "countries" bar chart shared by the dashboard row ("Top Countries"), bot-analysis
-// ("Countries with the highest filtered ratio") and url-detail ("Top Countries"): a horizontal
-// stacked bar over the page's own endpoint, rendered into `canvasId`, with every row linking to
+// The "countries" bar chart shared by the dashboard row ("Top Countries") and url-detail
+// ("Top Countries"): a horizontal stacked bar over the page's own endpoint, rendered into `canvasId`, with every row linking to
 // /country-detail.
 export function loadCountriesChart(canvasId, endpoint) {
     Charts.loadChart(endpoint, data => Charts.horizontalStackedBar(canvasId, data,

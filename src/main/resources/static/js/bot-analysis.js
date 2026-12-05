@@ -2,7 +2,7 @@
 
 import { initRefresh } from './refresh.js';
 import { buildBaseParams, escapeHtml, resultTotal, stackedBar, uaRequestsUrl, loadSimpleTable } from './utils.js';
-import { loadUaChart, loadCountriesChart } from './dashboard-charts.js';
+import { loadUaChart } from './dashboard-charts.js';
 
 function loadBotTable(url, tbodyId, emptyMsg) {
     fetch(url)
@@ -108,7 +108,6 @@ export function initRobotsRefresh() {
 export function loadAllCharts() {
 
     const p = buildBaseParams({});
-    loadCountriesChart('chartCountriesFiltered', `countries-filtered-ratio?${p}`);
     loadUaChart('chartTopBots', `top-bots?${p}`);
     loadProbableBots();
     loadBrowserConfigFetches();

@@ -36,12 +36,12 @@ describe('loadCountriesChart', () => {
     beforeEach(() => vi.clearAllMocks());
 
     it('renders into the given canvas with a /country-detail link builder, for any endpoint', () => {
-        loadCountriesChart('chartCountriesFiltered', 'countries-filtered-ratio?from=2026-01-01&to=2026-01-31');
+        loadCountriesChart('chartCountries', 'url-detail/countries?from=2026-01-01&to=2026-01-31');
         const [endpoint, renderFn] = Charts.loadChart.mock.calls[0];
-        expect(endpoint.split('?')[0]).toBe('countries-filtered-ratio');
+        expect(endpoint.split('?')[0]).toBe('url-detail/countries');
         renderFn([]);
         const [canvasId, , urlBuilder] = Charts.horizontalStackedBar.mock.calls[0];
-        expect(canvasId).toBe('chartCountriesFiltered');
+        expect(canvasId).toBe('chartCountries');
         expect(urlBuilder({ code: 'FR' }))
             .toMatch(/\/country-detail\?country=FR/);
     });

@@ -76,12 +76,6 @@ class ApiController {
         return dashboardService.countryStats(range.from(), range.to());
     }
 
-    @GetMapping("/countries-filtered-ratio")
-    public List<CountryResultTypeCount> countriesFilteredRatio(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
-        return dashboardService.topCountriesByFilteredRatio(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
-    }
-
     @GetMapping("/top-urls-split")
     public List<NameResultTypeCount> topUrlsSplit(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);

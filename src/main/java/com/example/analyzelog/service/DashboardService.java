@@ -538,19 +538,6 @@ public class DashboardService {
         return countryResultTypesByFilter(HUMAN_PAGE_FILTER, List.of(), from, to, limit);
     }
 
-    public List<CountryResultTypeCount> topCountriesByFilteredRatio(Instant from, Instant to, int limit) {
-        String sql = SQL_SELECT_COUNTRY + RESULT_TYPE_SUMS + "\n" +
-                "FROM cloudfront_logs\n" +
-                "WHERE timestamp BETWEEN ? AND ?\n" +
-                "  AND country IS NOT NULL\n" +
-                "GROUP BY country\n" +
-                "HAVING function > 0\n" +
-                "ORDER BY CASE WHEN (hit + miss) = 0 THEN CAST(function AS REAL)\n" +
-                "              ELSE CAST(function AS REAL) / (hit + miss) END DESC\n" +
-                LIMIT_PARAM;
-        return jdbc.query(sql, COUNTRY_RESULT_TYPE_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), limit);
-    }
-
     public List<NameResultTypeCount> countryTopUserAgentsByResultType(String countryCode, Instant from, Instant to, int limit) {
         return uaResultTypesByFilter(COUNTRY_FILTER, List.of(countryCode), from, to, limit);
     }

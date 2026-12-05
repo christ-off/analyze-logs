@@ -123,7 +123,6 @@ Sections, all scoped to the selected date range:
 
 | Section | Detection signal |
 |---------|-----------------|
-| **Countries with Most Filtered Traffic** | Countries ranked by requests answered by the CloudFront function (Filtered). |
 | **Most Active Bots** | Known bots ranked by request count. |
 | **Top Probable Bots** | IPs that fetched `/robots.txt` and then crawled another URL within 1 hour using the same IP and user agent. |
 | **Site Config Fetchers** | Browsers that requested `robots.txt`, `ads.txt`, `sitemap.xml`, `humans.txt`, `llms.txt`, `ai.txt` or `security.txt` — real browsers never do. |
