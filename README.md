@@ -136,7 +136,7 @@ Three stacked sections — Fediverse, WhatsApp, Facebook — each listing the mo
 (URIs ending in `/`; static assets excluded) matching that network's known link-preview crawler user
 agent (`facebookexternalhit`, `WhatsApp`) or a click-through `Referer` from its domain. Referer domains
 are host-anchored (scheme + optional `www.` + exact domain) so `facebook.com` never matches a look-alike
-host such as `facebook.com.evil.example`. Fediverse is matched on the user-agent classifier's `ua_name`
+host such as `facebook.com.evil.example`. Fediverse is matched on the user-agent classifier's label
 instead (fediverse UA strings vary too much for substring matching) and excludes the home page `/`,
 which every instance polls often enough to bury the actual article previews. Only served pages count — Hit, RefreshHit
 and Miss; Filtered and Error responses are dropped. Each row shows its timestamp, a link to the user

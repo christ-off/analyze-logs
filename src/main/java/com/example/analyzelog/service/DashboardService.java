@@ -163,6 +163,9 @@ public class DashboardService {
     // (identityShiftingIps, the Human page's bot exclusion).
     private static final String SEARCH_BOTS_GROUP = "Search Bots";
     static final String BOT_UA_GROUPS_SQL_LIST = "'AI Bots','" + SEARCH_BOTS_GROUP + "','Other Bots'";
+    // Every Fediverse client shares this one label (changeset 034), so cloudfront_logs.ua_name
+    // holds 'Fediverse' for all of them — queries counting Fediverse traffic match on it directly.
+    private static final String FEDIVERSE_LABEL = "Fediverse";
     // Countries page's Fediverse (excluding '/' pings), search-bots and feeds columns count only served requests
     // (Hit/RefreshHit/Miss), excluding function/error responses.
     private static final String HIT_OR_MISS_TYPE_LIST = ResultTypeSql.HIT_TYPE_LIST + ",'Miss'";
@@ -364,7 +367,7 @@ public class DashboardService {
                 "FROM cloudfront_logs c\n" +
                 UA_GROUP_JOIN + "\n" +
                 "WHERE c.timestamp BETWEEN ? AND ?\n" +
-                "  AND s.ua_group IN ('AI Bots','Search Bots','Other Bots')\n" +
+                "  AND s.ua_group IN (" + BOT_UA_GROUPS_SQL_LIST + ")\n" +
                 "  AND c.uri_stem != '/robots.txt'\n" +
                 "GROUP BY s.ua_label\n" +
                 ResultTypeSql.ORDER_BY_TOTAL_DESC +
@@ -541,7 +544,7 @@ public class DashboardService {
                        %s,
                        SUM(CASE WHEN pc.category = 'Probable human' AND c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS human,
                        SUM(CASE WHEN c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS non_webp,
-                       SUM(CASE WHEN c.ua_name = 'Fediverse' AND c.uri_stem <> '/' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS fediverse,
+                       SUM(CASE WHEN c.ua_name = '%s' AND c.uri_stem <> '/' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS fediverse,
                        SUM(CASE WHEN c.ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS search_bots,
                        SUM(CASE WHEN c.uri_stem IN ('/feed.xml', '/rss.xml') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS feeds
                 FROM cloudfront_logs c
@@ -551,7 +554,7 @@ public class DashboardService {
                 GROUP BY c.country
                 ORDER BY (hit + miss + function + error) DESC
                 """.formatted(categoryCaseExpr, ResultTypeSql.resultTypeSums("c"), HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST,
-                        HIT_OR_MISS_TYPE_LIST,
+                        FEDIVERSE_LABEL, HIT_OR_MISS_TYPE_LIST,
                         SEARCH_BOTS_GROUP, HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST);
         String fromSql = TimestampFormat.sqlValue(from);
         String toSql = TimestampFormat.sqlValue(to);
@@ -1008,14 +1011,14 @@ public class DashboardService {
     // Same Fediverse (non-'/' only) / search-bots / feeds definitions as countryStats() (served requests only), for one country.
     public CountryClientCounts countryClientCounts(String country, Instant from, Instant to) {
         String sql = """
-                SELECT COALESCE(SUM(CASE WHEN ua_name = 'Fediverse' AND uri_stem <> '/' THEN 1 ELSE 0 END), 0) AS fediverse,
+                SELECT COALESCE(SUM(CASE WHEN ua_name = '%s' AND uri_stem <> '/' THEN 1 ELSE 0 END), 0) AS fediverse,
                        COALESCE(SUM(CASE WHEN ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') THEN 1 ELSE 0 END), 0) AS search_bots,
                        COALESCE(SUM(CASE WHEN uri_stem IN ('/feed.xml', '/rss.xml') THEN 1 ELSE 0 END), 0) AS feeds
                 FROM cloudfront_logs
                 WHERE timestamp BETWEEN ? AND ?
                   AND %s
                   AND edge_response_result_type IN (%s)
-                """.formatted(SEARCH_BOTS_GROUP, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
+                """.formatted(FEDIVERSE_LABEL, SEARCH_BOTS_GROUP, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
         return jdbc.queryForObject(sql, (rs, _) -> new CountryClientCounts(
                 rs.getLong("fediverse"), rs.getLong("search_bots"), rs.getLong(FIELD_FEEDS)),
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), country);
@@ -1218,8 +1221,8 @@ public class DashboardService {
 
     private static final List<SocialNetworkRule> SOCIAL_NETWORK_RULES = List.of(
             // Fediverse instances fan out a preview fetch per server, with UA strings too varied to match
-            // by substring — rely on the user-agent classifier's ua_name instead.
-            new SocialNetworkRule("Fediverse", List.of(), List.of(), List.of("Fediverse"), true),
+            // by substring — rely on the classified UA name instead.
+            new SocialNetworkRule("Fediverse", List.of(), List.of(), List.of(FEDIVERSE_LABEL), true),
             // WhatsApp's in-app link preview fetcher never sends a Referer header — UA only.
             new SocialNetworkRule("WhatsApp", List.of("%WhatsApp%"), List.of()),
             new SocialNetworkRule("Facebook", List.of("%facebookexternalhit%", "%FacebookBot%"), List.of("facebook.com")));
