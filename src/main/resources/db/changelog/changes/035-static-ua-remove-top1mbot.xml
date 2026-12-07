@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Top1mBot (https://top1m.org/) was misclassified as a Fediverse client in changeset 032;
+         it is not one. Drop the rule so its UAs classify as 'Unknown' again (their pre-032
+         state) and reclassify the rows ingested since — both those still named 'Top1mBot' and
+         those changeset 034 folded into 'Fediverse'. Engawa stays Fediverse. -->
+    <changeSet id="035-static-ua-remove-top1mbot" author="analyze-logs">
+        <sql>
+            DELETE FROM static_ua WHERE ua_name = 'Top1mBot';
+            UPDATE cloudfront_logs SET ua_name = 'Unknown' WHERE ua_name = 'Top1mBot';
+            UPDATE cloudfront_logs SET ua_name = 'Unknown'
+            WHERE ua_name = 'Fediverse' AND user_agent LIKE '%Top1mBot%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
