@@ -11,8 +11,7 @@ public record AppProperties(
         int topUrlsLimit,
         int topReferersLimit,
         int nbMonthsToKeep,
-        String robotsUrl,
-        int firefoxEsrVersion) {
+        String robotsUrl) {
 
     public record Aws(String region, String bucket, String prefix) {}
 }

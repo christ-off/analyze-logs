@@ -1,7 +1,7 @@
 package com.example.analyzelog.web;
 
 import com.example.analyzelog.config.AppProperties;
-import com.example.analyzelog.model.DailyFeedSubscribers;
+import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.NameResultTypeCount;
 import com.example.analyzelog.service.DashboardService;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ class FeedReadersDetailControllerTest {
     @Test
     void subscribersPerDayReturnsJson() {
         when(dashboardService.feedSubscribersPerDay(any(Instant.class), any(Instant.class)))
-                .thenReturn(List.of(new DailyFeedSubscribers(LocalDate.of(2026, Month.JANUARY, 15), "Feedly", 7)));
+                .thenReturn(List.of(new DailyNameCount(LocalDate.of(2026, Month.JANUARY, 15), "Feedly", 7)));
 
         assertThat(mvc.get().uri("/api/feed-readers/subscribers-per-day")
                 .param("from", "2026-01-01").param("to", "2026-01-31")

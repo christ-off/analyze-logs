@@ -10,7 +10,7 @@ import com.example.analyzelog.model.CountryResultTypeCount;
 import com.example.analyzelog.model.CountryClientCounts;
 import com.example.analyzelog.model.CountryStats;
 import com.example.analyzelog.model.CoverUserAgent;
-import com.example.analyzelog.model.DailyFeedSubscribers;
+import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.DailyResultTypeCount;
 import com.example.analyzelog.model.HumanTrafficStats;
 import com.example.analyzelog.model.IdentityShift;
@@ -62,9 +62,16 @@ public class DashboardService {
     private static final String COL_USER_AGENT = "user_agent";
     private static final String COL_COUNTRY = "country";
     private static final String COL_CATEGORY = "category";
-    // Every ua_name variant of a browser (desktop and mobile) is "<Browser> / <OS>" — the browser
-    // dashboards aggregate across all of them regardless of OS.
-    private static final String BROWSER_UA_FILTER = "ua_name LIKE ?";
+    // Every ua_name variant of a browser (desktop and mobile) is "<Browser> / <OS>" — the Browsers
+    // page aggregates across all of them regardless of OS.
+    private static final List<String> BROWSERS = List.of("Chrome", "Edge", "Firefox", "Safari");
+    private static final String BROWSER_UA_FILTER = BROWSERS.stream()
+            .map(b -> "ua_name LIKE '" + b + " / %'")
+            .collect(Collectors.joining(" OR ", "(", ")"));
+    // Collapses "<Browser> / <OS>" back to the browser name.
+    private static final String BROWSER_NAME_EXPR = "CASE " + BROWSERS.stream()
+            .map(b -> "WHEN ua_name LIKE '" + b + " / %' THEN '" + b + "'")
+            .collect(Collectors.joining(" ")) + " END";
     private static final String SQL_SELECT_UA_NAME = "SELECT ua_name as name,\n";
     private static final String SQL_SELECT_COUNTRY = "SELECT country as code,\n";
     private static final String SQL_SELECT_ASN = "SELECT c.asn AS asn, i.name AS name, i.category AS category,\n";
@@ -107,6 +114,9 @@ public class DashboardService {
                     LocalDate.parse(rs.getString("day")),
                     rs.getLong("hit"), rs.getLong("miss"),
                     rs.getLong(FIELD_FUNCTION), rs.getLong(FIELD_ERROR));
+    private static final RowMapper<DailyNameCount> DAILY_NAME_COUNT_MAPPER =
+            (rs, _) -> new DailyNameCount(
+                    LocalDate.parse(rs.getString("day")), rs.getString("name"), rs.getLong(COUNT_FIELD));
     private static final RowMapper<CountryResultTypeCount> COUNTRY_RESULT_TYPE_COUNT_MAPPER =
             (rs, _) -> {
                 String iso = rs.getString("code");
@@ -693,10 +703,6 @@ public class DashboardService {
         return null;
     }
 
-    private static String browserUaPattern(String browser) {
-        return browser + " / %";
-    }
-
     private List<NameResultTypeCount> rawUserAgentsByFilter(String filterClause, Object filterArg, Instant from, Instant to) {
         return jdbc.query("SELECT user_agent as name,\n" + RESULT_TYPE_SUMS + "\n" +
                 "FROM cloudfront_logs\n" +
@@ -712,8 +718,32 @@ public class DashboardService {
         return rawUserAgentsByFilter(UA_NAME_FILTER, uaName, from, to);
     }
 
-    public List<NameResultTypeCount> browserRawUserAgents(String browser, Instant from, Instant to) {
-        return rawUserAgentsByFilter(BROWSER_UA_FILTER, browserUaPattern(browser), from, to);
+    // Served traffic only (Hit/Miss) — Filtered and Error rows are what a bot or a WAF rule produces,
+    // not a browser visit, and would drown the four browsers in scanner noise.
+    private static final String BROWSER_TRAFFIC_FILTER =
+            SQL_AND_INDENT + BROWSER_UA_FILTER + "\n" + SQL_AND_INDENT + RESULT_TYPE_HIT_OR_MISS + "\n";
+
+    // Request share of each browser over the range, every OS variant collapsed to its browser.
+    public List<NameCount> browserShares(Instant from, Instant to) {
+        String sql = "SELECT " + BROWSER_NAME_EXPR + " as name, COUNT(*) as count\n" +
+                "FROM cloudfront_logs\n" +
+                "WHERE timestamp BETWEEN ? AND ?\n" +
+                BROWSER_TRAFFIC_FILTER +
+                "GROUP BY name\n" +
+                "ORDER BY count DESC\n";
+        return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
+    }
+
+    // Same scope, one row per (day, browser) — the Browsers page timeline. Days on which a browser
+    // served nothing are simply absent; the chart fills them with 0.
+    public List<DailyNameCount> browserRequestsPerDay(Instant from, Instant to) {
+        String sql = "SELECT date(timestamp) as day, " + BROWSER_NAME_EXPR + " as name, COUNT(*) as count\n" +
+                "FROM cloudfront_logs\n" +
+                "WHERE timestamp BETWEEN ? AND ?\n" +
+                BROWSER_TRAFFIC_FILTER +
+                "GROUP BY day, name\n" +
+                "ORDER BY day\n";
+        return jdbc.query(sql, DAILY_NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
     }
 
     // Per raw user_agent string, proportion of requests whose (client_ip, user_agent) pair
@@ -748,16 +778,8 @@ public class DashboardService {
         return humanTrafficByUserAgent(UA_NAME_FILTER, uaName, from, to);
     }
 
-    public List<NameHumanTrafficStats> browserHumanTraffic(String browser, Instant from, Instant to) {
-        return humanTrafficByUserAgent(BROWSER_UA_FILTER, browserUaPattern(browser), from, to);
-    }
-
     public List<NameCount> uaResultTypes(String uaName, Instant from, Instant to) {
         return queryResultTypesByFilter(UA_NAME_FILTER, uaName, from, to);
-    }
-
-    public List<NameCount> browserResultTypes(String browser, Instant from, Instant to) {
-        return queryResultTypesByFilter(BROWSER_UA_FILTER, browserUaPattern(browser), from, to);
     }
 
     private List<NameCount> countriesByFilter(String filterClause, Object filterArg, Instant from, Instant to) {
@@ -776,16 +798,8 @@ public class DashboardService {
         return countriesByFilter(UA_NAME_FILTER, uaName, from, to);
     }
 
-    public List<NameCount> browserCountries(String browser, Instant from, Instant to) {
-        return countriesByFilter(BROWSER_UA_FILTER, browserUaPattern(browser), from, to);
-    }
-
     public List<NameResultTypeCount> uaUrlsByResultType(String uaName, Instant from, Instant to, int limit) {
         return urlsByResultType(UA_NAME_FILTER, List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), uaName), limit);
-    }
-
-    public List<NameResultTypeCount> browserUrlsByResultType(String browser, Instant from, Instant to, int limit) {
-        return urlsByResultType(BROWSER_UA_FILTER, List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), browserUaPattern(browser)), limit);
     }
 
     private List<DailyResultTypeCount> requestsPerDayByFilter(String filterClause, Object filterArg, Instant from, Instant to) {
@@ -795,10 +809,6 @@ public class DashboardService {
 
     public List<DailyResultTypeCount> uaRequestsPerDay(String uaName, Instant from, Instant to) {
         return requestsPerDayByFilter(UA_NAME_FILTER, uaName, from, to);
-    }
-
-    public List<DailyResultTypeCount> browserRequestsPerDay(String browser, Instant from, Instant to) {
-        return requestsPerDayByFilter(BROWSER_UA_FILTER, browserUaPattern(browser), from, to);
     }
 
     public List<DailyResultTypeCount> requestsPerDay(Instant from, Instant to) {
@@ -1318,7 +1328,7 @@ public class DashboardService {
     //   Repeated requests never accumulate.
     private static final Pattern SUBSCRIBERS_PATTERN = Pattern.compile("(\\d+) subscribers?\\b", Pattern.CASE_INSENSITIVE);
 
-    public List<DailyFeedSubscribers> feedSubscribersPerDay(Instant from, Instant to) {
+    public List<DailyNameCount> feedSubscribersPerDay(Instant from, Instant to) {
         String sql = """
                 SELECT date(timestamp) AS day, ua_name, user_agent,
                        CASE WHEN a.category = 'hosting' THEN 'AS' || cloudfront_logs.asn ELSE client_ip END AS source
@@ -1343,7 +1353,7 @@ public class DashboardService {
                 .map(e -> {
                     String[] key = e.getKey().split("\\|", 2);
                     long[] counts = e.getValue();
-                    return new DailyFeedSubscribers(LocalDate.parse(key[0]), key[1], counts[0] > 0 ? counts[0] : counts[1]);
+                    return new DailyNameCount(LocalDate.parse(key[0]), key[1], counts[0] > 0 ? counts[0] : counts[1]);
                 })
                 .toList();
     }

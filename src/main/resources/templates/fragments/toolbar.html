@@ -3,7 +3,7 @@
 <head><title>Toolbar</title></head>
 <body>
 <!-- Date range bar, shared by every dashboard page. `path` is the page's own GET mapping
-     (e.g. '/', '/chrome', '/human'), reused both for the range links and the custom-range form. -->
+     (e.g. '/', '/browsers', '/human'), reused both for the range links and the custom-range form. -->
 <th:block th:fragment="toolbar(path)">
     <th:block th:replace="~{:: toolbarWith(${path}, null, null)}"></th:block>
 </th:block>

@@ -85,7 +85,6 @@ Key properties:
 | `app.top-limit`, `app.top-detail-limit`, `app.top-urls-limit`, `app.top-referers-limit` | `10`, `20`, `20`, `20` | Number of rows in the "Top …" charts |
 | `app.nb-months-to-keep` | `3` | Months of logs kept in the database |
 | `app.robots-url` | the blog's `/robots.txt` | `robots.txt` fetched by **Refresh Robots** |
-| `app.firefox-esr-version` | `115` | Firefox ESR major version used by the browser pages |
 | `uri-stem-groups.groups` | PHP/WordPress, Env/credential file probing, Config/backup dump probing, Open-proxy / IP-echo probing, Java/Spring exploit probing, CGI-bin / router-IoT probing | Groups of `uri_stem` LIKE patterns collapsed into one label on the **Top URLs** chart. A group with `security: true` also feeds the **Security** traffic category. |
 
 ### `application-local.yml` (gitignored — your secrets)
@@ -213,9 +212,11 @@ UA detail page which is keyed by the classified `ua_name`) and its blocked-reque
 Later, add a third list, **Other blocked apps**. Its criteria are not known yet — decide which
 requests and which ASN categories define it before implementing.
 
-### Browsers pages
+### Browsers page
 
-`/chrome`, `/firefox`, `/edge` and `/safari`: request count and share of human traffic per browser version, plus the usual detail charts.
+`/browsers`: served traffic only — Hit and Miss, Filtered and Error dropped — for Chrome, Edge, Firefox
+and Safari, every OS variant of a browser collapsed to that browser. One pie for each browser's share of
+the range, one stacked bar of requests per browser and day.
 
 ### Other pages
 

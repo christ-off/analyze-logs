@@ -18,6 +18,14 @@ Charts.RESULT_TYPE_COLORS = {
     'Error':                     Charts.COLORS.red,
 };
 
+// Fixed per-browser hue: a browser keeps its colour on every chart, whatever order the rows come back in.
+Charts.BROWSER_COLORS = {
+    Chrome:  'rgba(13, 148, 136, 0.85)',
+    Edge:    'rgba(99, 102, 241, 0.85)',
+    Firefox: 'rgba(245, 158, 11, 0.85)',
+    Safari:  'rgba(225, 29, 72, 0.85)',
+};
+
 Charts.SECURITY_CATEGORY_COLORS = {
     'PHP/WordPress':                 'rgba(99, 102, 241, 0.85)',
     'Env/credential file probing':   'rgba(225, 29, 72, 0.85)',

@@ -1,7 +1,7 @@
 package com.example.analyzelog.web;
 
 import com.example.analyzelog.config.AppProperties;
-import com.example.analyzelog.model.DailyFeedSubscribers;
+import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.NameResultTypeCount;
 import com.example.analyzelog.service.DashboardService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +26,7 @@ class FeedReadersDetailController extends DetailControllerBase {
     }
 
     @GetMapping("/subscribers-per-day")
-    public List<DailyFeedSubscribers> subscribersPerDay(@RequestParam String from, @RequestParam String to) {
+    public List<DailyNameCount> subscribersPerDay(@RequestParam String from, @RequestParam String to) {
         var range = range(from, to);
         return dashboardService.feedSubscribersPerDay(range.from(), range.to());
     }

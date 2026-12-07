@@ -4,6 +4,7 @@ import com.example.analyzelog.model.AsnInfo;
 import com.example.analyzelog.model.BotUaRequest;
 import com.example.analyzelog.model.CloudFrontLogEntry;
 import com.example.analyzelog.model.CountryResultTypeCount;
+import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.DailyResultTypeCount;
 import com.example.analyzelog.model.HumanTrafficStats;
 import com.example.analyzelog.model.CoverUserAgent;
@@ -25,9 +26,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -519,6 +522,8 @@ class DashboardServiceIntegrationTest {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0";
     private static final String UA_EDGE_MACOS =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0";
+    private static final String UA_SAFARI_MACOS =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
     // One of the /assets/svgs/*.svg files (see DashboardService.HUMAN_EVIDENCE_SVG_PATTERN), any of which
     // counts as human evidence.
     private static final String SVG_HUMAN_BADGE = "/assets/svgs/ecrit-par-un-humain.svg";
@@ -1296,149 +1301,48 @@ class DashboardServiceIntegrationTest {
         assertEquals(0.0, v2.percentage());
     }
 
+    // Future time bases keep these datasets out of other tests' [now, now+5s] query windows.
     @Test
-    void chromeRawUserAgents_aggregatesEveryOsVariantButExcludesOtherBrowsers() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/chrome-raw-test.gz", List.of(
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_ANDROID, "Hit"),
-                entryWithUaAndResultType(UA_FIREFOX_LINUX, "Hit")
+    void browserShares_countsServedRequestsPerBrowserAcrossEveryOsVariant() {
+        Instant base = Instant.now().plus(500, ChronoUnit.DAYS);
+        repository.saveEntries("logs/browser-shares-test.gz", List.of(
+                makeEntry(base, "SFO53-P7", "1.1.1.1", "/", null, UA_CHROME_WINDOWS, "US", "Hit"),
+                makeEntry(base, "SFO53-P7", "1.1.1.2", "/", null, UA_CHROME_MACOS, "US", "Hit"),
+                makeEntry(base, "SFO53-P7", "1.1.1.3", "/", null, UA_CHROME_ANDROID, "US", "Miss"),
+                makeEntry(base, "SFO53-P7", "1.1.1.4", "/", null, UA_FIREFOX_LINUX, "US", "Hit"),
+                makeEntry(base, "SFO53-P7", "1.1.1.5", "/", null, UA_SAFARI_MACOS, "US", "Miss"),
+                // Not served — dropped from the share.
+                makeEntry(base, "SFO53-P7", "1.1.1.6", "/", null, UA_EDGE_WINDOWS, "US", "Error"),
+                makeEntry(base, "SFO53-P7", "1.1.1.7", "/", null, UA_CHROME_WINDOWS, "US", "FunctionGeneratedResponse")
         ));
 
-        var result = dashboardService.browserRawUserAgents("Chrome", from, Instant.now().plusSeconds(5));
+        var result = dashboardService.browserShares(base.minusSeconds(5), base.plusSeconds(5));
 
-        var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.containsAll(List.of(UA_CHROME_WINDOWS, UA_CHROME_MACOS, UA_CHROME_ANDROID)));
-        assertFalse(names.contains(UA_FIREFOX_LINUX));
+        assertEquals(Map.of("Chrome", 3L, "Firefox", 1L, "Safari", 1L),
+                result.stream().collect(Collectors.toMap(NameCount::name, NameCount::count)));
     }
 
     @Test
-    void chromeHumanTraffic_aggregatesEveryOsVariantButExcludesOtherBrowsers() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/chrome-human-test.gz", List.of(
-                entryAt(Instant.now(), "1.2.3.4", UA_CHROME_MACOS, "/"),
-                entryAt(Instant.now(), "1.2.3.4", UA_CHROME_MACOS, "/css/main.css"),
-                entryAt(Instant.now(), "1.2.3.4", UA_CHROME_MACOS, SVG_HUMAN_BADGE),
-                entryAt(Instant.now(), "5.6.7.8", UA_FIREFOX_LINUX, "/"),
-                entryAt(Instant.now(), "5.6.7.8", UA_FIREFOX_LINUX, "/css/main.css")
+    void browserRequestsPerDay_countsServedRequestsPerBrowserAndDay() {
+        Instant day1 = Instant.now().plus(510, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS);
+        Instant day2 = day1.plus(1, ChronoUnit.DAYS);
+        repository.saveEntries("logs/browser-per-day-test.gz", List.of(
+                makeEntry(day1, "SFO53-P7", "1.1.1.1", "/", null, UA_CHROME_WINDOWS, "US", "Hit"),
+                makeEntry(day1, "SFO53-P7", "1.1.1.2", "/", null, UA_CHROME_MACOS, "US", "Hit"),
+                makeEntry(day1, "SFO53-P7", "1.1.1.3", "/", null, UA_FIREFOX_LINUX, "US", "Miss"),
+                makeEntry(day2, "SFO53-P7", "1.1.1.4", "/", null, UA_EDGE_WINDOWS, "US", "Hit"),
+                // Not served — dropped from the timeline.
+                makeEntry(day1, "SFO53-P7", "1.1.1.5", "/", null, UA_CHROME_WINDOWS, "US", "Error")
         ));
 
-        var result = dashboardService.browserHumanTraffic("Chrome", from, Instant.now().plusSeconds(5));
+        var result = dashboardService.browserRequestsPerDay(day1.minusSeconds(5), day2.plusSeconds(5));
+        var dayOne = day1.atZone(ZoneOffset.UTC).toLocalDate();
+        var dayTwo = day2.atZone(ZoneOffset.UTC).toLocalDate();
 
-        var names = result.stream().map(NameHumanTrafficStats::name).toList();
-        assertTrue(names.contains(UA_CHROME_MACOS));
-        assertFalse(names.contains(UA_FIREFOX_LINUX));
-        var macos = result.stream().filter(r -> UA_CHROME_MACOS.equals(r.name())).findFirst().orElseThrow();
-        assertEquals(3, macos.humanRequests());
-        assertEquals(3, macos.totalRequests());
-    }
-
-    @Test
-    void chromeResultTypes_countsAcrossEveryOsVariant() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/chrome-result-types-test.gz", List.of(
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_ANDROID, "Miss"),
-                entryWithUaAndResultType(UA_FIREFOX_LINUX, "Error")
-        ));
-
-        var result = dashboardService.browserResultTypes("Chrome", from, Instant.now().plusSeconds(5));
-
-        assertEquals(2, result.stream().filter(n -> "Hit".equals(n.name())).findFirst().orElseThrow().count());
-        assertEquals(1, result.stream().filter(n -> "Miss".equals(n.name())).findFirst().orElseThrow().count());
-        assertTrue(result.stream().noneMatch(n -> "Error".equals(n.name())));
-    }
-
-    @Test
-    void chromeRequestsPerDay_countsAcrossEveryOsVariant() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/chrome-rpd-test.gz", List.of(
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_ANDROID, "Miss"),
-                entryWithUaAndResultType(UA_FIREFOX_LINUX, "Hit")
-        ));
-
-        var result = dashboardService.browserRequestsPerDay("Chrome", from, Instant.now().plusSeconds(5));
-
-        assertFalse(result.isEmpty());
-        var today = result.getLast();
-        assertEquals(2, today.hit());
-        assertEquals(1, today.miss());
-    }
-
-    @Test
-    void edgeRawUserAgents_aggregatesEveryOsVariantButExcludesOtherBrowsers() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-raw-test.gz", List.of(
-                entryWithUaAndResultType(UA_EDGE_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_EDGE_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit")
-        ));
-
-        var result = dashboardService.browserRawUserAgents("Edge", from, Instant.now().plusSeconds(5));
-
-        var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.containsAll(List.of(UA_EDGE_WINDOWS, UA_EDGE_MACOS)));
-        assertFalse(names.contains(UA_CHROME_WINDOWS));
-    }
-
-    @Test
-    void edgeHumanTraffic_aggregatesEveryOsVariantButExcludesOtherBrowsers() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-human-test.gz", List.of(
-                entryAt(Instant.now(), "1.2.3.4", UA_EDGE_MACOS, "/"),
-                entryAt(Instant.now(), "1.2.3.4", UA_EDGE_MACOS, "/css/main.css"),
-                entryAt(Instant.now(), "1.2.3.4", UA_EDGE_MACOS, SVG_HUMAN_BADGE),
-                entryAt(Instant.now(), "5.6.7.8", UA_CHROME_WINDOWS, "/"),
-                entryAt(Instant.now(), "5.6.7.8", UA_CHROME_WINDOWS, "/css/main.css")
-        ));
-
-        var result = dashboardService.browserHumanTraffic("Edge", from, Instant.now().plusSeconds(5));
-
-        var names = result.stream().map(NameHumanTrafficStats::name).toList();
-        assertTrue(names.contains(UA_EDGE_MACOS));
-        assertFalse(names.contains(UA_CHROME_WINDOWS));
-        var macos = result.stream().filter(r -> UA_EDGE_MACOS.equals(r.name())).findFirst().orElseThrow();
-        assertEquals(3, macos.humanRequests());
-        assertEquals(3, macos.totalRequests());
-    }
-
-    @Test
-    void edgeResultTypes_countsAcrossEveryOsVariant() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-result-types-test.gz", List.of(
-                entryWithUaAndResultType(UA_EDGE_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_EDGE_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_EDGE_WINDOWS, "Miss"),
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Error")
-        ));
-
-        var result = dashboardService.browserResultTypes("Edge", from, Instant.now().plusSeconds(5));
-
-        assertEquals(2, result.stream().filter(n -> "Hit".equals(n.name())).findFirst().orElseThrow().count());
-        assertEquals(1, result.stream().filter(n -> "Miss".equals(n.name())).findFirst().orElseThrow().count());
-        assertTrue(result.stream().noneMatch(n -> "Error".equals(n.name())));
-    }
-
-    @Test
-    void edgeRequestsPerDay_countsAcrossEveryOsVariant() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-rpd-test.gz", List.of(
-                entryWithUaAndResultType(UA_EDGE_WINDOWS, "Hit"),
-                entryWithUaAndResultType(UA_EDGE_MACOS, "Hit"),
-                entryWithUaAndResultType(UA_EDGE_WINDOWS, "Miss"),
-                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit")
-        ));
-
-        var result = dashboardService.browserRequestsPerDay("Edge", from, Instant.now().plusSeconds(5));
-
-        assertFalse(result.isEmpty());
-        var today = result.getLast();
-        assertEquals(2, today.hit());
-        assertEquals(1, today.miss());
+        assertEquals(3, result.size());
+        assertTrue(result.contains(new DailyNameCount(dayOne, "Chrome", 2)));
+        assertTrue(result.contains(new DailyNameCount(dayOne, "Firefox", 1)));
+        assertTrue(result.contains(new DailyNameCount(dayTwo, "Edge", 1)));
     }
 
     // Future time bases keep these datasets out of other tests' [now, now+5s] query windows.

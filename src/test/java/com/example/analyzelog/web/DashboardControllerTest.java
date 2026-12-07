@@ -1,15 +1,11 @@
 package com.example.analyzelog.web;
 
-import com.example.analyzelog.config.AppProperties;
 import com.example.analyzelog.model.CountryClientCounts;
 import com.example.analyzelog.model.HumanTrafficStats;
 import com.example.analyzelog.service.DashboardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,7 +18,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @WebMvcTest(DashboardController.class)
-@EnableConfigurationProperties(AppProperties.class)
 class DashboardControllerTest {
 
     @Autowired
@@ -182,27 +177,4 @@ class DashboardControllerTest {
                 .model().containsEntry("activeRange", "7d");
     }
 
-    @ParameterizedTest
-    @CsvSource({"chrome,Chrome", "edge,Edge", "firefox,Firefox", "safari,Safari"})
-    void browserPageRendersBrowserViewWithDefaultRange(String key, String label) {
-        assertThat(mvc.get().uri("/" + key).exchange())
-                .hasStatusOk()
-                .hasViewName("browser")
-                .model()
-                .containsEntry("browserKey", key)
-                .containsEntry("browserLabel", label)
-                .containsEntry("activeRange", "7d");
-    }
-
-    @Test
-    void firefoxModelContainsEsrVersion() {
-        assertThat(mvc.get().uri("/firefox").exchange())
-                .model().containsEntry("firefoxEsrVersion", 115);
-    }
-
-    @Test
-    void nonFirefoxModelHasNoEsrVersion() {
-        assertThat(mvc.get().uri("/chrome").exchange())
-                .model().doesNotContainKey("firefoxEsrVersion");
-    }
 }

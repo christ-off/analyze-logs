@@ -1,23 +1,19 @@
 package com.example.analyzelog.web;
 
-import com.example.analyzelog.config.AppProperties;
 import com.example.analyzelog.service.DashboardService;
 import java.util.Locale;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 class DashboardController extends DateRangeController {
 
     private final DashboardService dashboardService;
-    private final AppProperties appProperties;
 
-    public DashboardController(DashboardService dashboardService, AppProperties appProperties) {
+    public DashboardController(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-        this.appProperties = appProperties;
     }
 
     @GetMapping("/")
@@ -96,23 +92,6 @@ class DashboardController extends DateRangeController {
         model.addAttribute("urlName", url);
         addDateAttributes(model, resolveRange(range, from, to), resolveActiveRange(range, from, to));
         return "url-detail";
-    }
-
-    @GetMapping("/{browser:" + Browser.KEYS + "}")
-    public String browser(
-            @PathVariable String browser,
-            @RequestParam(required = false) String range,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to,
-            Model model) {
-        var b = Browser.fromKey(browser);
-        addDateAttributes(model, resolveRange(range, from, to), resolveActiveRange(range, from, to));
-        model.addAttribute("browserKey", b.key());
-        model.addAttribute("browserLabel", b.label());
-        if (b == Browser.FIREFOX) {
-            model.addAttribute("firefoxEsrVersion", appProperties.firefoxEsrVersion());
-        }
-        return "browser";
     }
 
     @GetMapping("/human")

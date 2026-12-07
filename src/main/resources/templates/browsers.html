@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Browsers', ~{:: .extra-head}, ~{:: .page-content}, ~{:: .page-script})}">
+<head><title>Browsers</title></head>
+<th:block class="extra-head">
+    <meta name="cf-from" th:content="${from}"/>
+    <meta name="cf-to"   th:content="${to}"/>
+</th:block>
+<th:block class="page-content">
+
+    <th:block th:replace="~{fragments/toolbar :: toolbar('/browsers')}"></th:block>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">
+                    <span>Browser Share</span>
+                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss), every OS variant of a browser collapsed to that browser</span>
+                </div>
+                <div class="card-body"><canvas id="chartBrowserShare"></canvas></div>
+            </div>
+        </div>
+        <div class="col-xl-8">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">
+                    <span>Requests per Day</span>
+                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss) per browser and day</span>
+                </div>
+                <div class="card-body"><canvas id="chartBrowserPerDay"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+</th:block>
+<th:block class="page-script">
+    <script type="module" th:src="@{/js/pages/browsers.js}"></script>
+</th:block>
+</html>
