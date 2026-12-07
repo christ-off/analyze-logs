@@ -71,6 +71,11 @@ public class DashboardService {
         return "ua_name LIKE '" + browser + " / %'";
     }
 
+    // Matches the "<OS>" half of the same "<Browser> / <OS>" convention, from the other end.
+    private static String osSuffixLike(String os) {
+        return "ua_name LIKE '% / " + os + "'";
+    }
+
     private static final String BROWSER_UA_FILTER = BROWSERS.stream()
             .map(DashboardService::browserUaLike)
             .collect(Collectors.joining(" OR ", "(", ")"));
@@ -78,9 +83,15 @@ public class DashboardService {
     private static final String BROWSER_NAME_EXPR = "CASE " + BROWSERS.stream()
             .map(b -> "WHEN " + browserUaLike(b) + " THEN '" + b + "'")
             .collect(Collectors.joining(" ")) + " END";
-    // OS labels UserAgentClassifier.detectOs() assigns to handhelds — served browser traffic on
-    // any other OS counts as desktop.
+    // Handheld OS labels, mirroring what UserAgentClassifier.detectOs() assigns (it folds iPod
+    // into "iPhone"). Kept local rather than referenced from the classifier: the architecture
+    // guard caps this class's dependencies, and detectOs() is private.
     private static final List<String> MOBILE_OSES = List.of("iPhone", "iPad", "Android");
+
+    // Same convention split by device: MOBILE_OSES are Mobile, every other OS is Desktop.
+    private static final String DEVICE_TYPE_EXPR = "CASE " + MOBILE_OSES.stream()
+            .map(os -> "WHEN " + osSuffixLike(os) + " THEN 'Mobile'")
+            .collect(Collectors.joining(" ")) + " ELSE 'Desktop' END";
     private static final String SQL_SELECT_UA_NAME = "SELECT ua_name as name,\n";
     private static final String SQL_SELECT_COUNTRY = "SELECT country as code,\n";
     private static final String SQL_SELECT_ASN = "SELECT c.asn AS asn, i.name AS name, i.category AS category,\n";
@@ -745,14 +756,11 @@ public class DashboardService {
         return jdbc.query(sql, DAILY_NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
     }
 
-    // Same served browser traffic split in two: the "<Browser> / <OS>" suffix decides whether a
-    // request comes from a handheld (MOBILE_OSES) or a desktop. Feeds the Mobile/Desktop pie.
+    // Same served browser traffic split in two by DEVICE_TYPE_EXPR. A second scan of the same
+    // window on purpose: the daily rows collapse the OS away, so the split is not derivable from
+    // them client-side. Feeds the Mobile/Desktop pie.
     public List<NameCount> browserRequestsByDeviceType(Instant from, Instant to) {
-        String mobileSuffixes = MOBILE_OSES.stream()
-                .map(os -> "ua_name LIKE '% / " + os + "'")
-                .collect(Collectors.joining(" OR "));
-        String sql = "SELECT CASE WHEN " + mobileSuffixes + " THEN 'Mobile' ELSE 'Desktop' END as name,\n" +
-                "COUNT(*) as count\n" +
+        String sql = "SELECT " + DEVICE_TYPE_EXPR + " as name, COUNT(*) as count\n" +
                 "FROM cloudfront_logs\n" +
                 "WHERE timestamp BETWEEN ? AND ?\n" +
                 BROWSER_TRAFFIC_FILTER +

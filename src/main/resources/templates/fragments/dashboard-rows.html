@@ -40,12 +40,15 @@
     </div>
 </th:block>
 
-<th:block th:fragment="requestsPerDayRow">
+<th:block th:fragment="requestsPerDayRow(canvasId, subtitle)">
     <div class="row g-4 mb-4">
         <div class="col-12">
             <div class="card">
-                <div class="card-header fw-semibold">Requests per Day</div>
-                <div class="card-body"><canvas id="chartRequestsPerDay"></canvas></div>
+                <div class="card-header fw-semibold">
+                    <span>Requests per Day</span>
+                    <span th:if="${subtitle != null}" class="text-muted fw-normal small ms-2" th:text="${subtitle}"></span>
+                </div>
+                <div class="card-body"><canvas th:id="${canvasId}"></canvas></div>
             </div>
         </div>
     </div>

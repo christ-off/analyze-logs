@@ -23,7 +23,7 @@
 
     <th:block th:replace="~{fragments/dashboard-rows :: topRows}"></th:block>
 
-    <th:block th:replace="~{fragments/dashboard-rows :: requestsPerDayRow}"></th:block>
+    <th:block th:replace="~{fragments/dashboard-rows :: requestsPerDayRow('chartRequestsPerDay', null)}"></th:block>
 
     <div class="card mb-4">
         <div class="card-header fw-semibold d-flex align-items-center flex-wrap gap-2">

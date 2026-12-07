@@ -30,17 +30,7 @@
             </div>
         </div>
     </div>
-    <div class="row g-4 mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header fw-semibold">
-                    <span>Requests per Day</span>
-                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss) per browser and day</span>
-                </div>
-                <div class="card-body"><canvas id="chartBrowserPerDay"></canvas></div>
-            </div>
-        </div>
-    </div>
+    <th:block th:replace="~{fragments/dashboard-rows :: requestsPerDayRow('chartBrowserPerDay', 'served requests (Hit + Miss) per browser and day')}"></th:block>
 
 </th:block>
 <th:block class="page-script">
