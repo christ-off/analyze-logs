@@ -15,7 +15,7 @@
     <th:block th:replace="~{fragments/toolbar :: toolbar('/social-referrals')}"></th:block>
 
     <div id="socialReferralsSections">
-        <div class="card mb-4" th:each="network : ${ {'Mastodon','WhatsApp','Facebook'} }">
+        <div class="card mb-4" th:each="network : ${ {'Fediverse','WhatsApp','Facebook'} }">
             <div class="card-header fw-semibold" th:text="${network}"></div>
             <div class="card-body p-0">
                 <div class="px-3 py-2 border-bottom" th:data-result-network="${network}"></div>

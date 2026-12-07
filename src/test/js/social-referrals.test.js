@@ -16,7 +16,7 @@ import { flushPromises } from './test-helpers.js';
 const HTML = `
     <div id="socialReferralsSections">
         <table><tbody data-network="Facebook"><tr><td colspan="4">Loading...</td></tr></tbody></table>
-        <table><tbody data-network="Mastodon"><tr><td colspan="4">Loading...</td></tr></tbody></table>
+        <table><tbody data-network="Fediverse"><tr><td colspan="4">Loading...</td></tr></tbody></table>
         <table><tbody data-network="WhatsApp"><tr><td colspan="4">Loading...</td></tr></tbody></table>
     </div>
 `;
@@ -28,7 +28,7 @@ const SAMPLE_RESPONSE = {
         { timestamp: '2026-08-24T11:06:46Z', userAgent: 'facebookexternalhit/1.1',
             uriStem: '/article/', country: 'United States' },
     ],
-    Mastodon: [
+    Fediverse: [
         { timestamp: '2026-08-24T12:00:00Z', userAgent: 'http.rb/5.1.1 (Mastodon/4.2.17)',
             uriStem: '/toot/', country: '-' },
     ],
@@ -56,8 +56,8 @@ describe('loadSocialReferrals', () => {
         expect(uaLink.textContent).toContain('facebookexternalhit/1.1');
         expect(fb.querySelectorAll('td')).toHaveLength(4);
 
-        const mastodon = section('Mastodon');
-        expect(mastodon.textContent).toContain('/toot/');
+        const fediverse = section('Fediverse');
+        expect(fediverse.textContent).toContain('/toot/');
     });
 
     it('shows an empty state for networks with no hits', async () => {

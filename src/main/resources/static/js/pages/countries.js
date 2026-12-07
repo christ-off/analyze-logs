@@ -15,26 +15,26 @@ function marker(title, icon) {
     return ` <span title="${title}" aria-label="${title}">${icon}</span>`;
 }
 
-// Blocked: every request errored. Warning: no human, Mastodon, feed, or search-bot requests.
+// Blocked: every request errored. Warning: no human, Fediverse, feed, or search-bot requests.
 function status(c) {
     if (c.error > 0 && c.error === c.total) return 'blocked';
-    if (c.humanRequests === 0 && c.mastodon === 0 && c.feeds === 0 && c.searchBots === 0) return 'warning';
+    if (c.humanRequests === 0 && c.fediverse === 0 && c.feeds === 0 && c.searchBots === 0) return 'warning';
     return null;
 }
 
 function blockCandidate(s) {
     if (s === 'blocked') return marker('All requests are errors', '🛑');
-    if (s === 'warning') return marker('No human, Mastodon, feed, or search-bot requests', '⚠️');
+    if (s === 'warning') return marker('No human, Fediverse, feed, or search-bot requests', '⚠️');
     return '';
 }
 
 function hasPerson(c) {
-    return c.humanRequests > 0 || c.mastodon > 0;
+    return c.humanRequests > 0 || c.fediverse > 0;
 }
 
 function humanMarker(c) {
     if (c.humanRequests > 0) return marker('Has human requests', '🧑');
-    return c.mastodon > 0 ? marker('Has Mastodon requests', '🧑') : '';
+    return c.fediverse > 0 ? marker('Has Fediverse requests', '🧑') : '';
 }
 
 function render() {
@@ -55,7 +55,7 @@ function render() {
         <td><a href="${detailUrl('/country-detail', { country: c.code })}">${escapeHtml(c.name)}</a>${humanMarker(c)}${blockCandidate(s)}</td>
         <td class="text-end">${c.total.toLocaleString()}</td>
         <td class="text-end">${c.humanRequests.toLocaleString()}</td>
-        <td class="text-end">${c.mastodon.toLocaleString()}</td>
+        <td class="text-end">${c.fediverse.toLocaleString()}</td>
         <td class="text-end">${c.searchBots.toLocaleString()}</td>
         <td class="text-end">${c.feeds.toLocaleString()}</td>
         <td class="text-end">${c.humanPercentage.toFixed(1)}%</td>

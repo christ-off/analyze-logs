@@ -81,7 +81,7 @@ public class RobotsService {
     private static final String BOT_SCOPE =
             "c.user_agent != ''\n" +
             "  AND c.timestamp BETWEEN ? AND ?\n" +
-            "  AND (c.ua_name IN (SELECT ua_name FROM static_ua WHERE ua_group IN (" + DashboardService.BOT_UA_GROUPS_SQL_LIST + "))\n" +
+            "  AND (c.ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group IN (" + DashboardService.BOT_UA_GROUPS_SQL_LIST + "))\n" +
             "       OR EXISTS (SELECT 1 FROM robots_rules n WHERE n.user_agent = c.ua_name))\n";
 
     private static final String VIOLATION = """
@@ -151,7 +151,7 @@ public class RobotsService {
                 "       COUNT(*) AS count,\n" +
                 ResultTypeSql.resultTypeSums("c") + "\n" +
                 "FROM cloudfront_logs c\n" +
-                "INNER JOIN static_ua s ON c.ua_name = s.ua_name\n" +
+                DashboardService.UA_GROUP_JOIN + "\n" +
                 "LEFT JOIN robots_txt_fetchers r ON c.ua_name = r.ua_name\n" +
                 "WHERE c.timestamp BETWEEN ? AND ?\n" +
                 "  AND s.ua_group IN (" + DashboardService.BOT_UA_GROUPS_SQL_LIST + ")\n" +

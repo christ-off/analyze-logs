@@ -205,7 +205,7 @@ class DashboardServiceIntegrationTest {
                 // Search bot hitting an error must not count towards searchBots (Hit/Miss only, like feeds).
                 makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null,
                         UA_GOOGLEBOT, "IE", "Error"),
-                // Mastodon hitting an error must not count towards mastodon either (Hit/Miss only).
+                // Fediverse hitting an error must not count towards fediverse either (Hit/Miss only).
                 makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/feed.xml", null,
                         "http.rb/5.1.1 (Mastodon/4.2.0; +https://example.social/)", "IE", "Error")
         ));
@@ -215,7 +215,7 @@ class DashboardServiceIntegrationTest {
         var ie = result.stream().filter(r -> "IE".equals(r.code())).findFirst().orElseThrow();
         assertEquals("Ireland", ie.name());
         assertEquals(6, ie.total());
-        assertEquals(1, ie.mastodon());
+        assertEquals(1, ie.fediverse());
         assertEquals(3, ie.hit());
         assertEquals(3, ie.error());
         assertEquals(3, ie.nonWebpRequests()); // served (Hit/Miss) only
@@ -721,7 +721,7 @@ class DashboardServiceIntegrationTest {
 
         assertEquals(2, counts.feeds());
         assertEquals(1, counts.searchBots());
-        assertEquals(0, counts.mastodon());
+        assertEquals(0, counts.fediverse());
     }
 
     @Test
@@ -1107,6 +1107,25 @@ class DashboardServiceIntegrationTest {
         assertEquals(2, today.hit());
         assertEquals(1, today.miss());
         assertEquals(0, today.error());
+    }
+
+    @Test
+    void topBots_listsOnlyKnownBotsWithResultTypeSums() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/top-bots-test.gz", List.of(
+                entryWithUaAndResultType(UA_GOOGLEBOT, "Hit"),
+                entryWithUaAndResultType(UA_GOOGLEBOT, "Hit"),
+                entryWithUaAndResultType("ClaudeBot/1.0", "Error"),
+                entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit")  // browser — not a bot group, excluded
+        ));
+
+        var result = dashboardService.topBots(from, Instant.now().plusSeconds(5), 10);
+
+        var googlebot = result.stream().filter(r -> "Googlebot".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(2, googlebot.hit());
+        var claudeBot = result.stream().filter(r -> "ClaudeBot".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(1, claudeBot.error());
+        assertTrue(result.stream().noneMatch(r -> "Chrome / Windows".equals(r.name())));
     }
 
     @Test
@@ -1875,8 +1894,8 @@ class DashboardServiceIntegrationTest {
         assertEquals("Facebook", crawlerHit.uaName());
         assertEquals("United States", crawlerHit.country());
 
-        assertEquals(1, result.get("Mastodon").size());
-        assertEquals("/toot/", result.get("Mastodon").getFirst().uriStem());
+        assertEquals(1, result.get("Fediverse").size());
+        assertEquals("/toot/", result.get("Fediverse").getFirst().uriStem());
 
         assertEquals(1, result.get("WhatsApp").size());
         assertEquals("/photo/", result.get("WhatsApp").getFirst().uriStem());

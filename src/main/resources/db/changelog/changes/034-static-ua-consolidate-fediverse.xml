@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- All Fediverse clients (Mastodon, Misskey, Pleroma, ...) collapse into a single
+         'Fediverse' classification: the per-client rows keep their own ua_name and pattern
+         (ua_name is the primary key, and patterns stay individually manageable), but share
+         one label. The classifier labels by ua_label, so every Fediverse client now
+         classifies as 'Fediverse'; the per-client breakdown remains visible on the ua-detail
+         page's raw user-agent list. Order matters: reclassify the log rows first, while
+         ua_name still holds the per-client names. -->
+    <changeSet id="034-static-ua-consolidate-fediverse" author="analyze-logs">
+        <sql>
+            UPDATE cloudfront_logs SET ua_name = 'Fediverse'
+            WHERE ua_name IN (SELECT ua_name FROM static_ua WHERE ua_group = 'Fediverse');
+            UPDATE static_ua SET ua_label = 'Fediverse' WHERE ua_group = 'Fediverse';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

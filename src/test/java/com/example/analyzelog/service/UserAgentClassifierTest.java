@@ -91,14 +91,14 @@ class UserAgentClassifierTest {
         "'Mozilla/5.0 (compatible; Miniflux/2.3.3; https://miniflux.app)', Miniflux",
         "'SpaceCowboys Android RSS Reader / 2.25.0(4191)', SpaceCowboys",
         "'Mozilla/4.0 (compatible; ms-office; MSOffice 16)', Microsoft Office",
-        // Fediverse
-        "'http.rb/5.1.1 (Mastodon/4.2.17; +https://mastodon.example.org/)', Mastodon",
-        "'Misskey/2025.4.6 (https://example.com)', Misskey",
-        "'Friendica/2026.05 DatabaseVersion/1595 Request/SiteInfo/1 https://friendica.me', Friendica",
-        "'Catodon/26.5.0-dev.0 ( https://social.agnos.is)', Catodon",
-        "'Catodon (like Discordbot)', Catodon",
-        "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Iceshrimp",
-        "'Firefish/20240630 (https://firefish.lol/)', Firefish",
+        // Fediverse — every client classifies under the single 'Fediverse' label
+        "'http.rb/5.1.1 (Mastodon/4.2.17; +https://mastodon.example.org/)', Fediverse",
+        "'Misskey/2025.4.6 (https://example.com)', Fediverse",
+        "'Friendica/2026.05 DatabaseVersion/1595 Request/SiteInfo/1 https://friendica.me', Fediverse",
+        "'Catodon/26.5.0-dev.0 ( https://social.agnos.is)', Fediverse",
+        "'Catodon (like Discordbot)', Fediverse",
+        "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
+        "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
         "'SummalyBot/5.2.5', SummalyBot",
         "'Yumechi-no-Kuni-Proxy-Worker (+https://forge.yumechi.jp)', Yumechi Proxy",
         // Social

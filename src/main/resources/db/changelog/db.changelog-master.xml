@@ -38,5 +38,6 @@
     <include file="db/changelog/changes/031-static-referer-add-google-subdomains.xml"/>
     <include file="db/changelog/changes/032-static-ua-add-top1mbot-engawa.xml"/>
     <include file="db/changelog/changes/033-static-ua-add-firefish.xml"/>
+    <include file="db/changelog/changes/034-static-ua-consolidate-fediverse.xml"/>
 
 </databaseChangeLog>

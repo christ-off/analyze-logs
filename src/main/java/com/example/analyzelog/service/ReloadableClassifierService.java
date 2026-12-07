@@ -21,9 +21,12 @@ public class ReloadableClassifierService {
 
     @PostConstruct
     public void load() {
+        // Labels by ua_label, not ua_name: several rules can share one label (all Fediverse
+        // clients classify as 'Fediverse'), so cloudfront_logs.ua_name holds a label that may
+        // map to multiple static_ua rows. Every other rule has ua_label == ua_name.
         List<UaClassifierRule> rules = jdbc.query(
-                "SELECT pattern, ua_name FROM static_ua WHERE pattern IS NOT NULL ORDER BY sort_order",
-                (rs, _) -> new UaClassifierRule(rs.getString("pattern"), rs.getString("ua_name")));
+                "SELECT pattern, ua_label FROM static_ua WHERE pattern IS NOT NULL ORDER BY sort_order",
+                (rs, _) -> new UaClassifierRule(rs.getString("pattern"), rs.getString("ua_label")));
         classifier.set(new UserAgentClassifier(rules));
     }
 

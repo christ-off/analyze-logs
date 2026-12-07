@@ -21,7 +21,7 @@
                 <span class="text-muted small"
                       th:text="'(' + ${humanTrafficStats.humanRequests()} + ' / ' + ${humanTrafficStats.totalRequests()} + ' requests)'"></span>
             </div>
-            <div><span class="fw-semibold">Mastodon requests:</span> <span th:text="${clientCounts.mastodon()}"></span></div>
+            <div><span class="fw-semibold">Fediverse requests:</span> <span th:text="${clientCounts.fediverse()}"></span></div>
             <div><span class="fw-semibold">Search bot requests:</span> <span th:text="${clientCounts.searchBots()}"></span></div>
             <div><span class="fw-semibold">Feed requests:</span> <span th:text="${clientCounts.feeds()}"></span></div>
         </div>

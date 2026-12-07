@@ -3,13 +3,13 @@ import { flushPromises } from './test-helpers.js';
 
 globalThis.Chart = vi.fn();
 
-const row = (code, name, humanRequests, mastodon, { hit = 5, error = 0, feeds = 0, searchBots = 0 } = {}) => ({
+const row = (code, name, humanRequests, fediverse, { hit = 5, error = 0, feeds = 0, searchBots = 0 } = {}) => ({
     code, name, hit, miss: 0, function: 0, error,
-    total: hit + error, humanRequests, mastodon, searchBots, feeds, humanPercentage: 0,
+    total: hit + error, humanRequests, fediverse, searchBots, feeds, humanPercentage: 0,
 });
 
 describe('countries page', () => {
-    it('flags no-human/no-Mastodon/no-feed countries with a warning and all-error countries with a stop sign', async () => {
+    it('flags no-human/no-Fediverse/no-feed countries with a warning and all-error countries with a stop sign', async () => {
         document.head.innerHTML = `
             <meta name="cf-from" content="2026-01-01T00:00:00Z">
             <meta name="cf-to"   content="2026-01-31T00:00:00Z">
@@ -45,8 +45,8 @@ describe('countries page', () => {
 
         expect(rowsByCountry('France').querySelector('td span[title="Has human requests"]').textContent).toBe('🧑');
         expect(rowsByCountry('China').querySelector('td span[title="Has human requests"]')).toBeNull();
-        expect(rowsByCountry('Germany').querySelector('td span[title="Has Mastodon requests"]').textContent).toBe('🧑');
-        expect(rowsByCountry('China').querySelector('td span[title="Has Mastodon requests"]')).toBeNull();
+        expect(rowsByCountry('Germany').querySelector('td span[title="Has Fediverse requests"]').textContent).toBe('🧑');
+        expect(rowsByCountry('China').querySelector('td span[title="Has Fediverse requests"]')).toBeNull();
 
         const countryNames = () => [...document.querySelectorAll('#countriesTable tr a')].map(a => a.textContent);
 

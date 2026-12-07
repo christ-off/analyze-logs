@@ -26,7 +26,7 @@ class SocialReferralsControllerTest {
         assertThat(mvc.get().uri("/social-referrals").exchange())
                 .hasStatusOk()
                 .bodyText()
-                .contains("data-network=\"Mastodon\"", "data-network=\"WhatsApp\"", "data-network=\"Facebook\"");
+                .contains("data-network=\"Fediverse\"", "data-network=\"WhatsApp\"", "data-network=\"Facebook\"");
     }
 
     @Test

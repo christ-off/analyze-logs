@@ -26,7 +26,8 @@ public class AdminService {
 
     public List<StaticUaEntry> allUa() {
         return jdbc.query(
-                "SELECT ua_name, ua_group, ua_label, pattern, sort_order FROM static_ua ORDER BY ua_group, ua_label",
+                // ua_name breaks ties within a group+label — several Fediverse rules share one label.
+                "SELECT ua_name, ua_group, ua_label, pattern, sort_order FROM static_ua ORDER BY ua_group, ua_label, ua_name",
                 (rs, _) -> new StaticUaEntry(
                         rs.getString("ua_name"),
                         rs.getString("ua_group"),
