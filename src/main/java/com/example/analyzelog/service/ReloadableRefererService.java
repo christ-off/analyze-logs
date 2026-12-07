@@ -33,8 +33,4 @@ public class ReloadableRefererService {
     public List<RefererRule> getRules() {
         return rules.get();
     }
-
-    public void reload() {
-        load();
-    }
 }

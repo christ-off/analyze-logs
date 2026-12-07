@@ -410,33 +410,6 @@ input[type="date"] { font-family: var(--cf-font-mono); }
   border-color: var(--cf-accent);
 }
 
-/* ── Tabs (admin) ─────────────────────────────────────────────────────────── */
-.nav-tabs {
-  border-bottom: 1px solid var(--cf-card-border);
-  gap: .25rem;
-}
-
-.nav-tabs .nav-link {
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--cf-muted);
-  font-size: .85rem;
-  font-weight: 600;
-  padding: .55rem .9rem;
-}
-
-.nav-tabs .nav-link:hover {
-  color: var(--cf-heading);
-  border-bottom-color: #cdd6e1;
-}
-
-.nav-tabs .nav-link.active {
-  background: transparent;
-  color: var(--cf-accent-strong);
-  border-bottom-color: var(--cf-accent);
-}
-
 /* ── Tables ───────────────────────────────────────────────────────────────── */
 .table {
   font-size: .855rem;

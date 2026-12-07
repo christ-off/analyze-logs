@@ -110,9 +110,10 @@ This file is listed in `.gitignore` and will never be committed. Activate it wit
 ### User-agent and referer rules
 
 UA classification and referer grouping are stored in the database (`static_ua`, `static_referer`
-tables, seeded by Liquibase changesets), not in `application.yml`. Edit them on the
-**Admin** page (`/admin`): add, update or delete a UA pattern or a referer rule, then **Reclassify**
-to apply the rules to the existing rows.
+tables, seeded by Liquibase changesets), not in `application.yml`. Change them by adding a
+changeset under `src/main/resources/db/changelog/changes/`; a changeset that alters a classification
+should also reclassify the affected `cloudfront_logs` rows in the same changeset, so existing data
+picks up the new rule.
 
 ## Dashboard
 
@@ -152,7 +153,7 @@ Seven charts, all scoped to the selected date range:
 | Top User Agents | Horizontal stacked bar — classified UA names by request count, coloured by edge result type. Click a bar to open the UA detail page. |
 | Top Countries | Horizontal stacked bar — request volume by country, coloured by edge result type. Click a bar to open the country detail page. |
 | Top URLs | Horizontal stacked bar — most-requested paths, coloured by edge result type; static assets excluded, and `uri-stem-groups` patterns (PHP/WordPress, `.env`/`.git` probing, backup dumps, actuator/Struts, cgi-bin, etc.) collapsed into one label each. |
-| Top Referers | Horizontal bar — most frequent `Referer` headers; self-referrals and null referers excluded. Known search engines and social sites are grouped under a single label (rules edited on the **Admin** page). Click a bar to open the referer detail page. |
+| Top Referers | Horizontal bar — most frequent `Referer` headers; self-referrals and null referers excluded. Known search engines and social sites are grouped under a single label. Click a bar to open the referer detail page. |
 | User Agent Groups | Pie — request share by UA group (Browsers, AI Bots, Search Bots, Other Bots, Apps, Feed Readers). |
 | Platforms | Pie — request share by OS/platform detected from the user agent (iOS, Android, Windows, Mac, Linux, Other). |
 | Requests per Day | Stacked bar — daily breakdown by edge result type: Hit, Miss, Function, Redirect, Error. |
@@ -224,7 +225,6 @@ the range, one stacked bar of requests per browser and day.
 |------|---------|
 | Covers (`/covers`) | User agents and referers fetching post cover images. |
 | URL detail, Referer detail, IP requests, UA requests | Drill-down pages opened from the charts above. |
-| Admin (`/admin`) | Edit UA and referer rules, reclassify existing rows. |
 
 ## AWS credentials
 

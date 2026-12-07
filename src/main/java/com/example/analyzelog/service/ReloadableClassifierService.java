@@ -31,8 +31,4 @@ public class ReloadableClassifierService {
     public String classify(String ua) {
         return classifier.get().classify(ua);
     }
-
-    public void reload() {
-        load();
-    }
 }
