@@ -166,15 +166,10 @@ class DashboardServiceIntegrationTest {
     @Test
     void topUrlsByResultType_excludesFediversePingPaths() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/urls-split-fedi-pings-test.gz", List.of(
-                // Fediverse pings: the '/' row keeps only the human hit, /index.html disappears
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
-                // a real Fediverse fetch still shows up
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
-        ));
+        // The '/' row keeps only the human hit; /index.html disappears with its only (ping) hit.
+        var entries = new ArrayList<>(fediPingEntries("US"));
+        entries.add(entryWithUaAndUri(UA_CHROME_WINDOWS, "/"));
+        repository.saveEntries("logs/urls-split-fedi-pings-test.gz", entries);
 
         var result = dashboardService.topUrlsByResultType(from, Instant.now().plusSeconds(5), 10);
 
@@ -222,7 +217,7 @@ class DashboardServiceIntegrationTest {
                 entryWithCountryAndResultType("IE", "Error"),
                 entryWithCountryAndResultType("NZ", "Miss"),
                 makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/feed.xml", null,
-                        "http.rb/5.1.1 (Mastodon/4.2.0; +https://example.social/)", "IE", "Hit"),
+                        UA_FEDI_MASTODON, "IE", "Hit"),
                 makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null,
                         UA_GOOGLEBOT, "IE", "Hit"),
                 // Search bot hitting an error must not count towards searchBots (Hit/Miss only, like feeds).
@@ -230,7 +225,7 @@ class DashboardServiceIntegrationTest {
                         UA_GOOGLEBOT, "IE", "Error"),
                 // Fediverse hitting an error must not count towards fediverse either (Hit/Miss only).
                 makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/feed.xml", null,
-                        "http.rb/5.1.1 (Mastodon/4.2.0; +https://example.social/)", "IE", "Error")
+                        UA_FEDI_MASTODON, "IE", "Error")
         ));
 
         var result = dashboardService.countryStats(from, Instant.now().plusSeconds(5));
@@ -250,16 +245,10 @@ class DashboardServiceIntegrationTest {
     @Test
     void countryStats_fediverseColumnExcludesPingPaths() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/country-stats-fedi-pings-test.gz", List.of(
-                // the three ping paths from a Fediverse client — pings, not hits
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "IE", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "IE", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "IE", "Hit"),
-                // a real Fediverse fetch (a post) still counts
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "IE", "Hit"),
-                // the exclusion is Fediverse-scoped: a human home-page view still counts
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "IE", "Hit")
-        ));
+        var entries = new ArrayList<>(fediPingEntries("IE"));
+        // the exclusion is Fediverse-scoped: a human home-page view still counts
+        entries.add(makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "IE", "Hit"));
+        repository.saveEntries("logs/country-stats-fedi-pings-test.gz", entries);
 
         var result = dashboardService.countryStats(from, Instant.now().plusSeconds(5));
 
@@ -553,7 +542,7 @@ class DashboardServiceIntegrationTest {
     // Real UA strings — ua_name is populated by UserAgentClassifier at insert time
     private static final String UA_FEDI_APP = "Akkoma 3.20.1; https://soc.example.club <a@example.club>";
     private static final String UA_FEDI_FOLLOWER = "Mastodon/4.3 (http.rb/5.2; +https://example.social/)";
-    // Mastodon client classified as 'Fediverse' (the countryStats test relies on this very string).
+    // Mastodon client classified as 'Fediverse' — shared by the countryStats and ping-exclusion tests.
     private static final String UA_FEDI_MASTODON = "http.rb/5.1.1 (Mastodon/4.2.0; +https://example.social/)";
     private static final String UA_CHROME_WINDOWS =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -605,16 +594,9 @@ class DashboardServiceIntegrationTest {
     @Test
     void topUserAgentsByResultType_excludesFediversePingPaths() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/ua-split-fedi-pings-test.gz", List.of(
-                // the three ping paths — pings, not hits
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
-                // a real Fediverse fetch still counts
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                // the exclusion is Fediverse-scoped: another UA on a ping path is unaffected
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
-        ));
+        var entries = new ArrayList<>(fediPingEntries("US"));
+        entries.add(entryWithUaAndUri(UA_CHROME_WINDOWS, "/"));
+        repository.saveEntries("logs/ua-split-fedi-pings-test.gz", entries);
 
         List<NameResultTypeCount> result = dashboardService.topUserAgentsByResultType(
                 from, Instant.now().plusSeconds(5), 10);
@@ -801,16 +783,7 @@ class DashboardServiceIntegrationTest {
     @Test
     void countryClientCounts_fediverseExcludesPingPaths() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/country-client-counts-pings-test.gz", List.of(
-                // the three ping paths — pings, not hits
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "FR", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "FR", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "FR", "Hit"),
-                // a real Fediverse fetch (a post) still counts
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "FR", "Hit"),
-                // the exclusion is Fediverse-scoped: another UA on a ping path is unaffected
-                entryWithCountryAndUriAndResultType("FR", "/", "Hit")
-        ));
+        repository.saveEntries("logs/country-client-counts-pings-test.gz", fediPingEntries("FR"));
 
         var counts = dashboardService.countryClientCounts("FR", from, Instant.now().plusSeconds(5));
 
@@ -928,6 +901,16 @@ class DashboardServiceIntegrationTest {
 
     private CloudFrontLogEntry entryWithUriAndResultType(String uriStem, String resultType) {
         return makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", uriStem, null, "TestAgent/1.0", "US", resultType);
+    }
+
+    // The Fediverse rows shared by the ping-exclusion tests: the three FEDIVERSE_PING_PATHS ping
+    // paths plus one real fetch (a post). Tests add their own control row where one is asserted.
+    private List<CloudFrontLogEntry> fediPingEntries(String country) {
+        return List.of(
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, country, "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, country, "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, country, "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, country, "Hit"));
     }
 
     // --- url-detail integration tests ---
@@ -1253,16 +1236,9 @@ class DashboardServiceIntegrationTest {
     @Test
     void uaGroupCounts_excludesFediversePingPaths() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/ua-groups-fedi-pings-test.gz", List.of(
-                // the three ping paths — pings, not hits
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
-                // a real Fediverse fetch still counts
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
-                // the exclusion is Fediverse-scoped: another group on a ping path is unaffected
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
-        ));
+        var entries = new ArrayList<>(fediPingEntries("US"));
+        entries.add(entryWithUaAndUri(UA_CHROME_WINDOWS, "/"));
+        repository.saveEntries("logs/ua-groups-fedi-pings-test.gz", entries);
 
         var result = dashboardService.uaGroupCounts(from, Instant.now().plusSeconds(5));
 

@@ -369,9 +369,7 @@ public class DashboardService {
                      UA_GROUP_JOIN + "\n" +
                      "WHERE c.timestamp BETWEEN ? AND ?\n" +
                      "  AND c." + RESULT_TYPE_HIT_OR_MISS + "\n" +
-                     // Fediverse pings are not hits (FEDIVERSE_PING_PATHS); the group shares the
-                     // label's name since changeset 034, so the group column identifies them here.
-                     "  AND NOT (s.ua_group = '" + FEDIVERSE_LABEL + "' AND c.uri_stem IN (" + FEDIVERSE_PING_PATHS + "))\n" +
+                     andClause(NOT_FEDIVERSE_PING) +
                      "GROUP BY s.ua_group\n" +
                      "ORDER BY count DESC";
         return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
@@ -392,8 +390,7 @@ public class DashboardService {
 
     // Blocked Hosted Applications page: "Blocked Feed Readers" (UAs that only ever requested feeds)
     // and "Blocked Fediverse" (UAs that only ever requested pages — the home page or a post, URIs
-    // ending in "/" — the pings Fediverse link-preview bots send; noisy by design). The only list
-    // where the FEDIVERSE_PING_PATHS exclusion does not apply: a blocked ping is its signal.
+    // ending in "/" — the pings Fediverse link-preview bots send; noisy by design).
     public List<BlockedUserAgent> blockedFeedReaders(Instant from, Instant to, int limit) {
         return blockedUserAgents("c.uri_stem IN (" + FEED_URI_LIST + ")", "", from, to, limit);
     }
@@ -519,8 +516,7 @@ public class DashboardService {
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), asn);
     }
 
-    // Fediverse pings (FEDIVERSE_PING_PATHS) are not hits — excluded here only, so the
-    // country/ASN-scoped and human UA lists and the UA detail drill-down keep the raw rows.
+    // Fediverse pings excluded here only (NOT_FEDIVERSE_PING) — the drill-downs keep the raw rows.
     public List<NameResultTypeCount> topUserAgentsByResultType(Instant from, Instant to, int limit) {
         return uaResultTypesByFilter(NOT_FEDIVERSE_PING, List.of(), from, to, limit);
     }
@@ -611,9 +607,8 @@ public class DashboardService {
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), countryCode);
     }
 
-    // Fediverse pings (FEDIVERSE_PING_PATHS) are not hits — excluded here only, so the
-    // url-detail, referer-detail and per-UA URL lists keep the raw rows. (.png paths are already
-    // dropped by the extension filter; this removes the Fediverse share of '/' and /index.html.)
+    // Fediverse pings excluded here only (NOT_FEDIVERSE_PING); (.png paths are already dropped
+    // by the extension filter.)
     public List<NameResultTypeCount> topUrlsByResultType(Instant from, Instant to, int limit) {
         return urlsByResultType(NOT_FEDIVERSE_PING,
                 List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to)), limit);
@@ -1243,7 +1238,8 @@ public class DashboardService {
 
     private static final List<SocialNetworkRule> SOCIAL_NETWORK_RULES = List.of(
             // Fediverse instances fan out a preview fetch per server, with UA strings too varied to match
-            // by substring — rely on the classified UA name instead.
+            // by substring — rely on the classified UA name instead. (excludeRootUri's '/' overlaps
+            // FEDIVERSE_PING_PATHS; the query's '%/' scope already excludes the other two paths.)
             new SocialNetworkRule("Fediverse", List.of(), List.of(), List.of(FEDIVERSE_LABEL), true),
             // WhatsApp's in-app link preview fetcher never sends a Referer header — UA only.
             new SocialNetworkRule("WhatsApp", List.of("%WhatsApp%"), List.of()),
