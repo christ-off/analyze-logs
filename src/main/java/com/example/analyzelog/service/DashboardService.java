@@ -166,8 +166,20 @@ public class DashboardService {
     // Every Fediverse client shares this one label (changeset 034), so cloudfront_logs.ua_name
     // holds 'Fediverse' for all of them — queries counting Fediverse traffic match on it directly.
     private static final String FEDIVERSE_LABEL = "Fediverse";
-    // Countries page's Fediverse (excluding '/' pings), search-bots and feeds columns count only served requests
-    // (Hit/RefreshHit/Miss), excluding function/error responses.
+    // Paths Fediverse link-preview bots ping without fetching content — pings, not hits (most
+    // served hits on '/' are these). Excluded from the Fediverse counts and from the shared
+    // aggregations (UA-groups pie, Top UAs, Top URLs), but deliberately NOT from "Blocked
+    // Fediverse", where a blocked ping is the signal.
+    private static final String FEDIVERSE_PING_PATHS = "'/', '/index.html', '/apple-touch-icon.png'";
+    // Row-level exclusion for queries mixing UAs (Top UAs table, Top URLs): drops only the
+    // Fediverse requests on the ping paths. Queries already scoped to ua_name = 'Fediverse'
+    // (the two Fediverse counts) inline "uri_stem NOT IN (...)" in their CASE instead. Applied
+    // at those call sites only, not inside the shared helpers, so the URL/UA detail
+    // drill-downs keep the raw rows.
+    private static final String NOT_FEDIVERSE_PING =
+            "NOT (ua_name = '" + FEDIVERSE_LABEL + "' AND uri_stem IN (" + FEDIVERSE_PING_PATHS + "))";
+    // Countries page's Fediverse (ping paths excluded), search-bots and feeds columns count only
+    // served requests (Hit/RefreshHit/Miss), excluding function/error responses.
     private static final String HIT_OR_MISS_TYPE_LIST = ResultTypeSql.HIT_TYPE_LIST + ",'Miss'";
     // Asset a real browser fetches only when actually rendering the page — any of the site's icon svgs
     // (the "written by a human" badge, tag, user...). A single one is enough since browsers may cache
@@ -357,6 +369,9 @@ public class DashboardService {
                      UA_GROUP_JOIN + "\n" +
                      "WHERE c.timestamp BETWEEN ? AND ?\n" +
                      "  AND c." + RESULT_TYPE_HIT_OR_MISS + "\n" +
+                     // Fediverse pings are not hits (FEDIVERSE_PING_PATHS); the group shares the
+                     // label's name since changeset 034, so the group column identifies them here.
+                     "  AND NOT (s.ua_group = '" + FEDIVERSE_LABEL + "' AND c.uri_stem IN (" + FEDIVERSE_PING_PATHS + "))\n" +
                      "GROUP BY s.ua_group\n" +
                      "ORDER BY count DESC";
         return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
@@ -377,7 +392,8 @@ public class DashboardService {
 
     // Blocked Hosted Applications page: "Blocked Feed Readers" (UAs that only ever requested feeds)
     // and "Blocked Fediverse" (UAs that only ever requested pages — the home page or a post, URIs
-    // ending in "/" — the pings Fediverse link-preview bots send; noisy by design).
+    // ending in "/" — the pings Fediverse link-preview bots send; noisy by design). The only list
+    // where the FEDIVERSE_PING_PATHS exclusion does not apply: a blocked ping is its signal.
     public List<BlockedUserAgent> blockedFeedReaders(Instant from, Instant to, int limit) {
         return blockedUserAgents("c.uri_stem IN (" + FEED_URI_LIST + ")", "", from, to, limit);
     }
@@ -503,8 +519,10 @@ public class DashboardService {
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), asn);
     }
 
+    // Fediverse pings (FEDIVERSE_PING_PATHS) are not hits — excluded here only, so the
+    // country/ASN-scoped and human UA lists and the UA detail drill-down keep the raw rows.
     public List<NameResultTypeCount> topUserAgentsByResultType(Instant from, Instant to, int limit) {
-        return uaResultTypesByFilter("", List.of(), from, to, limit);
+        return uaResultTypesByFilter(NOT_FEDIVERSE_PING, List.of(), from, to, limit);
     }
 
     // Same aggregation, scoped to qualifying "Human" page requests — see HUMAN_PAGE_FILTER.
@@ -544,7 +562,7 @@ public class DashboardService {
                        %s,
                        SUM(CASE WHEN pc.category = 'Probable human' AND c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS human,
                        SUM(CASE WHEN c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS non_webp,
-                       SUM(CASE WHEN c.ua_name = '%s' AND c.uri_stem <> '/' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS fediverse,
+                       SUM(CASE WHEN c.ua_name = '%s' AND c.uri_stem NOT IN (%s) AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS fediverse,
                        SUM(CASE WHEN c.ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS search_bots,
                        SUM(CASE WHEN c.uri_stem IN ('/feed.xml', '/rss.xml') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS feeds
                 FROM cloudfront_logs c
@@ -554,7 +572,7 @@ public class DashboardService {
                 GROUP BY c.country
                 ORDER BY (hit + miss + function + error) DESC
                 """.formatted(categoryCaseExpr, ResultTypeSql.resultTypeSums("c"), HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST,
-                        FEDIVERSE_LABEL, HIT_OR_MISS_TYPE_LIST,
+                        FEDIVERSE_LABEL, FEDIVERSE_PING_PATHS, HIT_OR_MISS_TYPE_LIST,
                         SEARCH_BOTS_GROUP, HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST);
         String fromSql = TimestampFormat.sqlValue(from);
         String toSql = TimestampFormat.sqlValue(to);
@@ -593,8 +611,12 @@ public class DashboardService {
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), countryCode);
     }
 
+    // Fediverse pings (FEDIVERSE_PING_PATHS) are not hits — excluded here only, so the
+    // url-detail, referer-detail and per-UA URL lists keep the raw rows. (.png paths are already
+    // dropped by the extension filter; this removes the Fediverse share of '/' and /index.html.)
     public List<NameResultTypeCount> topUrlsByResultType(Instant from, Instant to, int limit) {
-        return urlsByResultType("", List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to)), limit);
+        return urlsByResultType(NOT_FEDIVERSE_PING,
+                List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to)), limit);
     }
 
     // Same aggregation, scoped to qualifying "Human" page requests — see HUMAN_PAGE_FILTER.
@@ -1008,17 +1030,17 @@ public class DashboardService {
         return toHumanTrafficStats(categories);
     }
 
-    // Same Fediverse (non-'/' only) / search-bots / feeds definitions as countryStats() (served requests only), for one country.
+    // Same Fediverse (ping paths excluded) / search-bots / feeds definitions as countryStats() (served requests only), for one country.
     public CountryClientCounts countryClientCounts(String country, Instant from, Instant to) {
         String sql = """
-                SELECT COALESCE(SUM(CASE WHEN ua_name = '%s' AND uri_stem <> '/' THEN 1 ELSE 0 END), 0) AS fediverse,
+                SELECT COALESCE(SUM(CASE WHEN ua_name = '%s' AND uri_stem NOT IN (%s) THEN 1 ELSE 0 END), 0) AS fediverse,
                        COALESCE(SUM(CASE WHEN ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') THEN 1 ELSE 0 END), 0) AS search_bots,
                        COALESCE(SUM(CASE WHEN uri_stem IN ('/feed.xml', '/rss.xml') THEN 1 ELSE 0 END), 0) AS feeds
                 FROM cloudfront_logs
                 WHERE timestamp BETWEEN ? AND ?
                   AND %s
                   AND edge_response_result_type IN (%s)
-                """.formatted(FEDIVERSE_LABEL, SEARCH_BOTS_GROUP, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
+                """.formatted(FEDIVERSE_LABEL, FEDIVERSE_PING_PATHS, SEARCH_BOTS_GROUP, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
         return jdbc.queryForObject(sql, (rs, _) -> new CountryClientCounts(
                 rs.getLong("fediverse"), rs.getLong("search_bots"), rs.getLong(FIELD_FEEDS)),
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), country);

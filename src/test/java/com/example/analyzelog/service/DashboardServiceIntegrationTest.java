@@ -164,6 +164,29 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
+    void topUrlsByResultType_excludesFediversePingPaths() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/urls-split-fedi-pings-test.gz", List.of(
+                // Fediverse pings: the '/' row keeps only the human hit, /index.html disappears
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
+                // a real Fediverse fetch still shows up
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
+        ));
+
+        var result = dashboardService.topUrlsByResultType(from, Instant.now().plusSeconds(5), 10);
+
+        var slash = result.stream().filter(r -> "/".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(1, slash.hit(), "the Fediverse '/' ping is excluded, the human hit remains");
+
+        var names = result.stream().map(r -> r.name()).toList();
+        assertFalse(names.contains("/index.html"), "its only hit was a Fediverse ping");
+        assertTrue(names.contains("/@user/101/"), "a real Fediverse fetch still shows up");
+    }
+
+    @Test
     void countryUrlsByResultType_countsPerResultTypeAndExcludesStaticExtensions() {
         Instant from = Instant.now();
         repository.saveEntries("logs/country-urls-split-test.gz", List.of(
@@ -222,6 +245,27 @@ class DashboardServiceIntegrationTest {
         assertEquals(1, ie.searchBots());
         assertEquals(1, ie.feeds());
         assertTrue(ie.humanPercentage() >= 0 && ie.humanPercentage() <= 100);
+    }
+
+    @Test
+    void countryStats_fediverseColumnExcludesPingPaths() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/country-stats-fedi-pings-test.gz", List.of(
+                // the three ping paths from a Fediverse client — pings, not hits
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "IE", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "IE", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "IE", "Hit"),
+                // a real Fediverse fetch (a post) still counts
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "IE", "Hit"),
+                // the exclusion is Fediverse-scoped: a human home-page view still counts
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "IE", "Hit")
+        ));
+
+        var result = dashboardService.countryStats(from, Instant.now().plusSeconds(5));
+
+        var ie = result.stream().filter(r -> "IE".equals(r.code())).findFirst().orElseThrow();
+        assertEquals(1, ie.fediverse(), "only the post fetch counts — the ping paths are excluded");
+        assertEquals(5, ie.total(), "the excluded rows still count in the result-type totals");
     }
 
     @Test
@@ -509,6 +553,8 @@ class DashboardServiceIntegrationTest {
     // Real UA strings — ua_name is populated by UserAgentClassifier at insert time
     private static final String UA_FEDI_APP = "Akkoma 3.20.1; https://soc.example.club <a@example.club>";
     private static final String UA_FEDI_FOLLOWER = "Mastodon/4.3 (http.rb/5.2; +https://example.social/)";
+    // Mastodon client classified as 'Fediverse' (the countryStats test relies on this very string).
+    private static final String UA_FEDI_MASTODON = "http.rb/5.1.1 (Mastodon/4.2.0; +https://example.social/)";
     private static final String UA_CHROME_WINDOWS =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     private static final String UA_CHROME_MACOS =
@@ -554,6 +600,34 @@ class DashboardServiceIntegrationTest {
                 .findFirst().orElseThrow();
         assertEquals(1, firefox.hit());
         assertEquals(1, firefox.error());
+    }
+
+    @Test
+    void topUserAgentsByResultType_excludesFediversePingPaths() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/ua-split-fedi-pings-test.gz", List.of(
+                // the three ping paths — pings, not hits
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
+                // a real Fediverse fetch still counts
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                // the exclusion is Fediverse-scoped: another UA on a ping path is unaffected
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
+        ));
+
+        List<NameResultTypeCount> result = dashboardService.topUserAgentsByResultType(
+                from, Instant.now().plusSeconds(5), 10);
+
+        NameResultTypeCount fediverse = result.stream()
+                .filter(r -> "Fediverse".equals(r.name()))
+                .findFirst().orElseThrow();
+        assertEquals(1, fediverse.hit(), "only the post fetch counts — the ping paths are excluded");
+
+        NameResultTypeCount chrome = result.stream()
+                .filter(r -> "Chrome / Windows".equals(r.name()))
+                .findFirst().orElseThrow();
+        assertEquals(1, chrome.hit(), "other UAs on a ping path are unaffected");
     }
 
     @Test
@@ -722,6 +796,25 @@ class DashboardServiceIntegrationTest {
         assertEquals(2, counts.feeds());
         assertEquals(1, counts.searchBots());
         assertEquals(0, counts.fediverse());
+    }
+
+    @Test
+    void countryClientCounts_fediverseExcludesPingPaths() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/country-client-counts-pings-test.gz", List.of(
+                // the three ping paths — pings, not hits
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "FR", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "FR", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "FR", "Hit"),
+                // a real Fediverse fetch (a post) still counts
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "FR", "Hit"),
+                // the exclusion is Fediverse-scoped: another UA on a ping path is unaffected
+                entryWithCountryAndUriAndResultType("FR", "/", "Hit")
+        ));
+
+        var counts = dashboardService.countryClientCounts("FR", from, Instant.now().plusSeconds(5));
+
+        assertEquals(1, counts.fediverse(), "only the post fetch counts — the ping paths are excluded");
     }
 
     @Test
@@ -1155,6 +1248,29 @@ class DashboardServiceIntegrationTest {
 
         // sorted by count DESC
         assertTrue(result.get(0).count() >= result.get(result.size() - 1).count());
+    }
+
+    @Test
+    void uaGroupCounts_excludesFediversePingPaths() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/ua-groups-fedi-pings-test.gz", List.of(
+                // the three ping paths — pings, not hits
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_FEDI_MASTODON, "US", "Hit"),
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/apple-touch-icon.png", null, UA_FEDI_MASTODON, "US", "Hit"),
+                // a real Fediverse fetch still counts
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/@user/101/", null, UA_FEDI_MASTODON, "US", "Hit"),
+                // the exclusion is Fediverse-scoped: another group on a ping path is unaffected
+                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", null, UA_CHROME_WINDOWS, "US", "Hit")
+        ));
+
+        var result = dashboardService.uaGroupCounts(from, Instant.now().plusSeconds(5));
+
+        var fediverse = result.stream().filter(r -> "Fediverse".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(1, fediverse.count(), "only the post fetch counts — the ping paths are excluded");
+
+        var browsers = result.stream().filter(r -> "Browsers".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(1, browsers.count(), "other groups on a ping path are unaffected");
     }
 
     @Test
