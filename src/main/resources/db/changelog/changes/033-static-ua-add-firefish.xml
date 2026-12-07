@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Firefish (https://firefish.lol/) is a Fediverse server; it was previously
+         unclassified (falling into 'Unknown'). Reclassify log rows ingested before
+         this existed. -->
+    <changeSet id="033-static-ua-add-firefish" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('Firefish', 'Fediverse', 'Firefish', 'Firefish', 91);
+            UPDATE cloudfront_logs SET ua_name = 'Firefish'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%Firefish%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

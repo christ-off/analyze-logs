@@ -98,6 +98,7 @@ class UserAgentClassifierTest {
         "'Catodon/26.5.0-dev.0 ( https://social.agnos.is)', Catodon",
         "'Catodon (like Discordbot)', Catodon",
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Iceshrimp",
+        "'Firefish/20240630 (https://firefish.lol/)', Firefish",
         "'SummalyBot/5.2.5', SummalyBot",
         "'Yumechi-no-Kuni-Proxy-Worker (+https://forge.yumechi.jp)', Yumechi Proxy",
         // Social
