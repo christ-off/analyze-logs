@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Top1mBot (https://top1m.org/) crawls for "Domain rankings for the top 1,000,000
+         websites" — a ranking crawler, not a Fediverse client (misclassified in changeset
+         032, removed in 035). Re-add it under 'Other Bots', where the other ranking/SEO
+         crawlers (AhrefsBot, SemrushBot, SERankingBot, ...) live, and restore the rows
+         035 dropped to 'Unknown'. -->
+    <changeSet id="036-static-ua-readd-top1mbot-other-bots" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('Top1mBot', 'Other Bots', 'Top1mBot', 'Top1mBot', 89);
+            UPDATE cloudfront_logs SET ua_name = 'Top1mBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%Top1mBot%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
