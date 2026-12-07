@@ -27,6 +27,12 @@ Charts.BROWSER_COLORS = {
     Safari:  Charts.COLORS.red,
 };
 
+// Mobile vs Desktop split on the Browsers page.
+Charts.DEVICE_COLORS = {
+    Mobile:  Charts.COLORS.green,
+    Desktop: Charts.COLORS.blue,
+};
+
 Charts.SECURITY_CATEGORY_COLORS = {
     'PHP/WordPress':                 'rgba(99, 102, 241, 0.85)',
     'Env/credential file probing':   'rgba(225, 29, 72, 0.85)',

@@ -11,17 +11,28 @@
     <th:block th:replace="~{fragments/toolbar :: toolbar('/browsers')}"></th:block>
 
     <div class="row g-4 mb-4">
-        <div class="col-xl-4">
+        <div class="col-xl-6">
             <div class="card h-100">
                 <div class="card-header fw-semibold">
                     <span>Browser Share</span>
-                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss), every OS variant of a browser collapsed to that browser</span>
+                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss)</span>
                 </div>
                 <div class="card-body"><canvas id="chartBrowserShare"></canvas></div>
             </div>
         </div>
-        <div class="col-xl-8">
+        <div class="col-xl-6">
             <div class="card h-100">
+                <div class="card-header fw-semibold">
+                    <span>Mobile / Desktop</span>
+                    <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss)</span>
+                </div>
+                <div class="card-body"><canvas id="chartDeviceShare"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card">
                 <div class="card-header fw-semibold">
                     <span>Requests per Day</span>
                     <span class="text-muted fw-normal small ms-2">served requests (Hit + Miss) per browser and day</span>

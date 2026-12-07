@@ -1,6 +1,7 @@
 package com.example.analyzelog.web;
 
 import com.example.analyzelog.model.DailyNameCount;
+import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.service.DashboardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,17 @@ class BrowsersControllerTest {
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].count").isEqualTo(7);
+    }
+
+    @Test
+    void deviceTypesReturnsJson() {
+        when(dashboardService.browserRequestsByDeviceType(any(Instant.class), any(Instant.class)))
+                .thenReturn(List.of(new NameCount("Desktop", 30), new NameCount("Mobile", 12)));
+
+        assertThat(get("/api/browsers/device-types"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0].name").isEqualTo("Desktop");
     }
 
     @Test

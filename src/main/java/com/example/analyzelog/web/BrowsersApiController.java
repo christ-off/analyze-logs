@@ -2,6 +2,7 @@ package com.example.analyzelog.web;
 
 import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.DateRange;
+import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.service.DashboardService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,5 +25,11 @@ class BrowsersApiController {
     public List<DailyNameCount> requestsPerDay(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);
         return dashboardService.browserRequestsPerDay(range.from(), range.to());
+    }
+
+    @GetMapping("/device-types")
+    public List<NameCount> deviceTypes(@RequestParam String from, @RequestParam String to) {
+        var range = DateRange.fromParams(from, to);
+        return dashboardService.browserRequestsByDeviceType(range.from(), range.to());
     }
 }

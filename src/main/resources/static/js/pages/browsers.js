@@ -6,7 +6,8 @@ import { initRefresh } from '../refresh.js';
 
 export function loadBrowserCharts() {
     const p = buildBaseParams({});
-    // One query feeds both charts: the pie is the per-browser sum of the same daily rows.
+    // One query feeds the timeline and the browser share pie: the pie is the per-browser sum of
+    // the same daily rows.
     Charts.loadChart(`browsers/requests-per-day?${p}`, d => {
         Charts.stackedBarByDayCategory('chartBrowserPerDay', d, Charts.BROWSER_COLORS);
         const totals = new Map();
@@ -15,6 +16,7 @@ export function loadBrowserCharts() {
             [...totals].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
             Charts.BROWSER_COLORS);
     });
+    Charts.loadChart(`browsers/device-types?${p}`, d => Charts.pie('chartDeviceShare', d, Charts.DEVICE_COLORS));
 }
 
 loadBrowserCharts();

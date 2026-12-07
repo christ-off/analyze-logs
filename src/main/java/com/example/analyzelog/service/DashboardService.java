@@ -78,6 +78,9 @@ public class DashboardService {
     private static final String BROWSER_NAME_EXPR = "CASE " + BROWSERS.stream()
             .map(b -> "WHEN " + browserUaLike(b) + " THEN '" + b + "'")
             .collect(Collectors.joining(" ")) + " END";
+    // OS labels UserAgentClassifier.detectOs() assigns to handhelds — served browser traffic on
+    // any other OS counts as desktop.
+    private static final List<String> MOBILE_OSES = List.of("iPhone", "iPad", "Android");
     private static final String SQL_SELECT_UA_NAME = "SELECT ua_name as name,\n";
     private static final String SQL_SELECT_COUNTRY = "SELECT country as code,\n";
     private static final String SQL_SELECT_ASN = "SELECT c.asn AS asn, i.name AS name, i.category AS category,\n";
@@ -740,6 +743,22 @@ public class DashboardService {
                 "GROUP BY day, name\n" +
                 "ORDER BY day\n";
         return jdbc.query(sql, DAILY_NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
+    }
+
+    // Same served browser traffic split in two: the "<Browser> / <OS>" suffix decides whether a
+    // request comes from a handheld (MOBILE_OSES) or a desktop. Feeds the Mobile/Desktop pie.
+    public List<NameCount> browserRequestsByDeviceType(Instant from, Instant to) {
+        String mobileSuffixes = MOBILE_OSES.stream()
+                .map(os -> "ua_name LIKE '% / " + os + "'")
+                .collect(Collectors.joining(" OR "));
+        String sql = "SELECT CASE WHEN " + mobileSuffixes + " THEN 'Mobile' ELSE 'Desktop' END as name,\n" +
+                "COUNT(*) as count\n" +
+                "FROM cloudfront_logs\n" +
+                "WHERE timestamp BETWEEN ? AND ?\n" +
+                BROWSER_TRAFFIC_FILTER +
+                "GROUP BY name\n" +
+                "ORDER BY count DESC\n";
+        return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
     }
 
     // Per raw user_agent string, proportion of requests whose (client_ip, user_agent) pair

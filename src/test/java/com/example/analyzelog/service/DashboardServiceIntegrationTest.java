@@ -1324,6 +1324,23 @@ class DashboardServiceIntegrationTest {
 
     // Future time bases keep these datasets out of other tests' [now, now+5s] query windows.
     @Test
+    void browserRequestsByDeviceType_splitsServedTrafficIntoMobileAndDesktop() {
+        Instant base = Instant.now().plus(530, ChronoUnit.DAYS);
+        repository.saveEntries("logs/browser-device-type-test.gz", List.of(
+                entryAt(base, "1.1.1.1", UA_CHROME_ANDROID, "/"),
+                entryAt(base, "1.1.1.2", UA_CHROME_WINDOWS, "/"),
+                entryAt(base, "1.1.1.3", UA_EDGE_MACOS, "/"),
+                // Not served — dropped from the split.
+                makeEntry(base, "SFO53-P7", "1.1.1.4", "/", null, UA_CHROME_ANDROID, "US", "Error")
+        ));
+
+        var result = dashboardService.browserRequestsByDeviceType(base.minusSeconds(5), base.plusSeconds(5));
+
+        assertEquals(List.of(new NameCount("Desktop", 2), new NameCount("Mobile", 1)), result);
+    }
+
+    // Future time bases keep these datasets out of other tests' [now, now+5s] query windows.
+    @Test
     void browserConfigFetches_flagsOnlyBrowserGroupOnConfigFiles() {
         Instant base = Instant.now().plus(400, ChronoUnit.DAYS);
         repository.saveEntries("logs/browser-config-test.gz", List.of(
