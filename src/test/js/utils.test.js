@@ -144,29 +144,6 @@ describe('minVersionWithHumanTraffic', () => {
         expect(minVersionWithHumanTraffic(humanStats, 'Chrome')).toBeNull();
     });
 
-    it('matches on a separate uaToken when the raw UA token differs from the display name (Edge)', () => {
-        const humanStats = [
-            stat('...Chrome/144.0.0.0...Edg/144.0.0.0', 0, 10),
-            stat('...Chrome/143.0.0.0...Edg/143.0.0.0', 5, 5),
-        ];
-
-        expect(minVersionWithHumanTraffic(humanStats, 'Edge', 'Edg')).toBe(143);
-    });
-
-    it('skips excluded versions (e.g. Firefox ESR) even when they have human traffic', () => {
-        const humanStats = [
-            stat('...Firefox/115.0...', 3, 5),  // ESR — excluded
-            stat('...Firefox/130.0...', 4, 5),
-        ];
-
-        expect(minVersionWithHumanTraffic(humanStats, 'Firefox', 'Firefox', [115])).toBe(130);
-    });
-
-    it('returns null when only excluded versions have human traffic', () => {
-        const humanStats = [stat('...Firefox/115.0...', 3, 5)];
-
-        expect(minVersionWithHumanTraffic(humanStats, 'Firefox', 'Firefox', [115])).toBeNull();
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -205,24 +182,4 @@ describe('renderMinVersionBanner', () => {
         expect(() => renderMinVersionBanner('missing', 'Chrome', [])).not.toThrow();
     });
 
-    it('labels the banner with browser but matches versions using a separate uaToken (Edge)', () => {
-        const humanStats = [stat('...Chrome/144.0.0.0...Edg/144.0.0.0', 5, 5)];
-        renderMinVersionBanner('banner', 'Edge', humanStats, 'Edg');
-
-        const banner = document.getElementById('banner');
-        expect(banner.classList.contains('d-none')).toBe(false);
-        expect(banner.textContent).toBe('Min Edge version with requests from human IPs: 144');
-    });
-
-    it('skips excluded versions (e.g. Firefox ESR) when computing the banner', () => {
-        const humanStats = [
-            stat('...Firefox/115.0...', 3, 5),
-            stat('...Firefox/130.0...', 4, 5),
-        ];
-        renderMinVersionBanner('banner', 'Firefox', humanStats, undefined, [115]);
-
-        const banner = document.getElementById('banner');
-        expect(banner.classList.contains('d-none')).toBe(false);
-        expect(banner.textContent).toBe('Min Firefox version with requests from human IPs: 130');
-    });
 });
