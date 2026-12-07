@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Top1mBot (https://top1m.org/) and Engawa (https://3.5mbps.net) are Fediverse
+         clients; both were previously unclassified (falling into 'Unknown').
+         Reclassify log rows ingested before this existed. -->
+    <changeSet id="032-static-ua-add-top1mbot-engawa" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('Top1mBot', 'Fediverse', 'Top1mBot', 'Top1mBot', 89),
+            ('Engawa', 'Fediverse', 'Engawa', 'Engawa', 90);
+            UPDATE cloudfront_logs SET ua_name = 'Top1mBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%Top1mBot%';
+            UPDATE cloudfront_logs SET ua_name = 'Engawa'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%Engawa%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
