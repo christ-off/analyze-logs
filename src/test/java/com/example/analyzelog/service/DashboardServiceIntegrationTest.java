@@ -30,7 +30,6 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -522,8 +521,6 @@ class DashboardServiceIntegrationTest {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0";
     private static final String UA_EDGE_MACOS =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/144.0.0.0 Safari/537.36 Edg/144.0.0.0";
-    private static final String UA_SAFARI_MACOS =
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
     // One of the /assets/svgs/*.svg files (see DashboardService.HUMAN_EVIDENCE_SVG_PATTERN), any of which
     // counts as human evidence.
     private static final String SVG_HUMAN_BADGE = "/assets/svgs/ecrit-par-un-humain.svg";
@@ -1302,26 +1299,6 @@ class DashboardServiceIntegrationTest {
     }
 
     // Future time bases keep these datasets out of other tests' [now, now+5s] query windows.
-    @Test
-    void browserShares_countsServedRequestsPerBrowserAcrossEveryOsVariant() {
-        Instant base = Instant.now().plus(500, ChronoUnit.DAYS);
-        repository.saveEntries("logs/browser-shares-test.gz", List.of(
-                makeEntry(base, "SFO53-P7", "1.1.1.1", "/", null, UA_CHROME_WINDOWS, "US", "Hit"),
-                makeEntry(base, "SFO53-P7", "1.1.1.2", "/", null, UA_CHROME_MACOS, "US", "Hit"),
-                makeEntry(base, "SFO53-P7", "1.1.1.3", "/", null, UA_CHROME_ANDROID, "US", "Miss"),
-                makeEntry(base, "SFO53-P7", "1.1.1.4", "/", null, UA_FIREFOX_LINUX, "US", "Hit"),
-                makeEntry(base, "SFO53-P7", "1.1.1.5", "/", null, UA_SAFARI_MACOS, "US", "Miss"),
-                // Not served — dropped from the share.
-                makeEntry(base, "SFO53-P7", "1.1.1.6", "/", null, UA_EDGE_WINDOWS, "US", "Error"),
-                makeEntry(base, "SFO53-P7", "1.1.1.7", "/", null, UA_CHROME_WINDOWS, "US", "FunctionGeneratedResponse")
-        ));
-
-        var result = dashboardService.browserShares(base.minusSeconds(5), base.plusSeconds(5));
-
-        assertEquals(Map.of("Chrome", 3L, "Firefox", 1L, "Safari", 1L),
-                result.stream().collect(Collectors.toMap(NameCount::name, NameCount::count)));
-    }
-
     @Test
     void browserRequestsPerDay_countsServedRequestsPerBrowserAndDay() {
         Instant day1 = Instant.now().plus(510, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS);

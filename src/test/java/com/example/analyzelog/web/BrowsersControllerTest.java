@@ -1,13 +1,11 @@
 package com.example.analyzelog.web;
 
 import com.example.analyzelog.model.DailyNameCount;
-import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.service.DashboardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -45,18 +43,6 @@ class BrowsersControllerTest {
     }
 
     @Test
-    void sharesReturnsJson() {
-        when(dashboardService.browserShares(any(Instant.class), any(Instant.class)))
-                .thenReturn(List.of(new NameCount("Chrome", 80), new NameCount("Firefox", 20)));
-
-        assertThat(get("/api/browsers/shares"))
-                .hasStatusOk()
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
-                .bodyJson()
-                .extractingPath("$[0].name").isEqualTo("Chrome");
-    }
-
-    @Test
     void requestsPerDayReturnsJson() {
         when(dashboardService.browserRequestsPerDay(any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(new DailyNameCount(LocalDate.of(2026, Month.JANUARY, 15), "Edge", 7)));
@@ -69,7 +55,7 @@ class BrowsersControllerTest {
 
     @Test
     void invalidDateRangeReturns400() {
-        assertThat(mvc.get().uri("/api/browsers/shares")
+        assertThat(mvc.get().uri("/api/browsers/requests-per-day")
                 .param("from", "2026-02-01").param("to", "2026-01-01")
                 .exchange())
                 .hasStatus(HttpStatus.BAD_REQUEST);

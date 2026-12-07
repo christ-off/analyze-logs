@@ -7,6 +7,7 @@ Charts.COLORS = {
     red:    'rgba(225, 29, 72, 0.85)',
     orange: 'rgba(245, 158, 11, 0.85)',
     green:  'rgba(16, 185, 129, 0.85)',
+    indigo: 'rgba(99, 102, 241, 0.85)',
 };
 
 Charts.ACCENT = 'rgba(13, 148, 136, 0.85)';
@@ -20,10 +21,10 @@ Charts.RESULT_TYPE_COLORS = {
 
 // Fixed per-browser hue: a browser keeps its colour on every chart, whatever order the rows come back in.
 Charts.BROWSER_COLORS = {
-    Chrome:  'rgba(13, 148, 136, 0.85)',
-    Edge:    'rgba(99, 102, 241, 0.85)',
-    Firefox: 'rgba(245, 158, 11, 0.85)',
-    Safari:  'rgba(225, 29, 72, 0.85)',
+    Chrome:  Charts.ACCENT,
+    Edge:    Charts.COLORS.indigo,
+    Firefox: Charts.COLORS.orange,
+    Safari:  Charts.COLORS.red,
 };
 
 Charts.SECURITY_CATEGORY_COLORS = {

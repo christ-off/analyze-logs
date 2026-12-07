@@ -63,14 +63,20 @@ public class DashboardService {
     private static final String COL_COUNTRY = "country";
     private static final String COL_CATEGORY = "category";
     // Every ua_name variant of a browser (desktop and mobile) is "<Browser> / <OS>" — the Browsers
-    // page aggregates across all of them regardless of OS.
+    // page aggregates across all of them regardless of OS. The LIKE match lives in one helper so the
+    // WHERE filter and the CASE collapse cannot disagree about it.
     private static final List<String> BROWSERS = List.of("Chrome", "Edge", "Firefox", "Safari");
+
+    private static String browserUaLike(String browser) {
+        return "ua_name LIKE '" + browser + " / %'";
+    }
+
     private static final String BROWSER_UA_FILTER = BROWSERS.stream()
-            .map(b -> "ua_name LIKE '" + b + " / %'")
+            .map(DashboardService::browserUaLike)
             .collect(Collectors.joining(" OR ", "(", ")"));
     // Collapses "<Browser> / <OS>" back to the browser name.
     private static final String BROWSER_NAME_EXPR = "CASE " + BROWSERS.stream()
-            .map(b -> "WHEN ua_name LIKE '" + b + " / %' THEN '" + b + "'")
+            .map(b -> "WHEN " + browserUaLike(b) + " THEN '" + b + "'")
             .collect(Collectors.joining(" ")) + " END";
     private static final String SQL_SELECT_UA_NAME = "SELECT ua_name as name,\n";
     private static final String SQL_SELECT_COUNTRY = "SELECT country as code,\n";
@@ -723,19 +729,9 @@ public class DashboardService {
     private static final String BROWSER_TRAFFIC_FILTER =
             SQL_AND_INDENT + BROWSER_UA_FILTER + "\n" + SQL_AND_INDENT + RESULT_TYPE_HIT_OR_MISS + "\n";
 
-    // Request share of each browser over the range, every OS variant collapsed to its browser.
-    public List<NameCount> browserShares(Instant from, Instant to) {
-        String sql = "SELECT " + BROWSER_NAME_EXPR + " as name, COUNT(*) as count\n" +
-                "FROM cloudfront_logs\n" +
-                "WHERE timestamp BETWEEN ? AND ?\n" +
-                BROWSER_TRAFFIC_FILTER +
-                "GROUP BY name\n" +
-                "ORDER BY count DESC\n";
-        return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
-    }
-
-    // Same scope, one row per (day, browser) — the Browsers page timeline. Days on which a browser
-    // served nothing are simply absent; the chart fills them with 0.
+    // One row per (day, browser), every OS variant collapsed to its browser — feeds both charts on
+    // the Browsers page: the stacked bar directly, the pie as the per-browser sums of these rows.
+    // Days on which a browser served nothing are simply absent; the chart fills them with 0.
     public List<DailyNameCount> browserRequestsPerDay(Instant from, Instant to) {
         String sql = "SELECT date(timestamp) as day, " + BROWSER_NAME_EXPR + " as name, COUNT(*) as count\n" +
                 "FROM cloudfront_logs\n" +

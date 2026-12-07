@@ -2,7 +2,6 @@ package com.example.analyzelog.web;
 
 import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.DateRange;
-import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.service.DashboardService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,12 +18,6 @@ class BrowsersApiController {
 
     public BrowsersApiController(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-    }
-
-    @GetMapping("/shares")
-    public List<NameCount> shares(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
-        return dashboardService.browserShares(range.from(), range.to());
     }
 
     @GetMapping("/requests-per-day")
