@@ -41,5 +41,6 @@
     <include file="db/changelog/changes/034-static-ua-consolidate-fediverse.xml"/>
     <include file="db/changelog/changes/035-static-ua-remove-top1mbot.xml"/>
     <include file="db/changelog/changes/036-static-ua-readd-top1mbot-other-bots.xml"/>
+    <include file="db/changelog/changes/037-static-ua-add-nextcloud-social.xml"/>
 
 </databaseChangeLog>
