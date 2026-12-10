@@ -43,5 +43,6 @@
     <include file="db/changelog/changes/036-static-ua-readd-top1mbot-other-bots.xml"/>
     <include file="db/changelog/changes/037-static-ua-add-nextcloud-social.xml"/>
     <include file="db/changelog/changes/038-static-ua-youbot-to-search-bots.xml"/>
+    <include file="db/changelog/changes/039-static-ua-add-bravebot.xml"/>
 
 </databaseChangeLog>
