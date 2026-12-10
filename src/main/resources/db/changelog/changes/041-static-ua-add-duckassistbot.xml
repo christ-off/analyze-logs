@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- DuckAssistBot (https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot): fetches pages
+         in real time to answer DuckAssist queries (not an indexer, not used for training).
+         Reclassify log rows ingested before this existed. -->
+    <changeSet id="041-static-ua-add-duckassistbot" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('DuckAssistBot', 'AI Bots', 'DuckAssistBot', 'DuckAssistBot', 95);
+            UPDATE cloudfront_logs SET ua_name = 'DuckAssistBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%DuckAssistBot%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
