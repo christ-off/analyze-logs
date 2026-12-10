@@ -99,7 +99,8 @@ class UserAgentClassifierTest {
         "'Catodon (like Discordbot)', Fediverse",
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
         "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
-        "'SummalyBot/5.2.5', SummalyBot",
+        "'SummalyBot/5.2.5', Fediverse",
+        "'Mozilla/5.0 (compatible; preview) Summerflare/1 ( https://github.com/misskey-dev/summerflare)', Fediverse",
         "'Yumechi-no-Kuni-Proxy-Worker (+https://forge.yumechi.jp)', Yumechi Proxy",
         // Social
         "'facebookexternalhit/1.1', Facebook",

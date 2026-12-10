@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- SummalyBot and Summerflare are the Misskey link-preview fetchers (Fediverse). Move
+         SummalyBot from 'Other Bots' and add Summerflare (previously 'Unknown'). Log rows carry
+         the consolidated 'Fediverse' ua_name (see 034). -->
+    <changeSet id="042-static-ua-summaly-summerflare-fediverse" author="analyze-logs">
+        <sql>
+            UPDATE static_ua SET ua_group = 'Fediverse', ua_label = 'Fediverse'
+            WHERE ua_name = 'SummalyBot';
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('Summerflare', 'Fediverse', 'Fediverse', 'Summerflare', 95);
+            UPDATE cloudfront_logs SET ua_name = 'Fediverse'
+            WHERE ua_name = 'SummalyBot'
+               OR (ua_name = 'Unknown' AND user_agent LIKE '%Summerflare%');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
