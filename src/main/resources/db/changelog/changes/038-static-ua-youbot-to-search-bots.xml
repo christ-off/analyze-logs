@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- YouBot (https://docs.you.com/youbot) is the crawler of the You.com search index:
+         move it from 'AI Bots' to 'Search Bots'. Log rows keep ua_name 'YouBot'; the group
+         is resolved through static_ua, so no log update is needed. -->
+    <changeSet id="038-static-ua-youbot-to-search-bots" author="analyze-logs">
+        <sql>
+            UPDATE static_ua SET ua_group = 'Search Bots' WHERE ua_name = 'YouBot';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
