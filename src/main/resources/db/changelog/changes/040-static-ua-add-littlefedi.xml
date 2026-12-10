@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- littleFedi (profile link verification) is a Fediverse tool. Log rows carry the
+         consolidated 'Fediverse' ua_name (see 034). -->
+    <changeSet id="040-static-ua-add-littlefedi" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('littleFedi', 'Fediverse', 'Fediverse', 'littleFedi', 94);
+            UPDATE cloudfront_logs SET ua_name = 'Fediverse'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%littleFedi%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
