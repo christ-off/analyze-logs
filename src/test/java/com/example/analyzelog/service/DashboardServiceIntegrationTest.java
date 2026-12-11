@@ -149,7 +149,7 @@ class DashboardServiceIntegrationTest {
 
         var names = result.stream().map(r -> r.name()).toList();
         assertTrue(names.contains("/index.html"));
-        assertTrue(names.contains("PHP/WordPress"));
+        assertTrue(names.contains("Security scans"));
         assertFalse(names.contains("/page.php"));
         assertFalse(names.contains("/wp-login.php"));
 
@@ -157,7 +157,7 @@ class DashboardServiceIntegrationTest {
         assertEquals(1, index.hit());
         assertEquals(1, index.miss());
 
-        var phpWp = result.stream().filter(r -> "PHP/WordPress".equals(r.name())).findFirst().orElseThrow();
+        var phpWp = result.stream().filter(r -> "Security scans".equals(r.name())).findFirst().orElseThrow();
         assertEquals(2, phpWp.hit());
         assertEquals(1, phpWp.error());
         assertEquals(1, phpWp.miss());
@@ -197,7 +197,7 @@ class DashboardServiceIntegrationTest {
 
         var names = result.stream().map(r -> r.name()).toList();
         assertTrue(names.contains("/index.html"));
-        assertTrue(names.contains("PHP/WordPress"));
+        assertTrue(names.contains("Security scans"));
         assertFalse(names.contains("/style.css"), "static extensions must be excluded");
 
         var index = result.stream().filter(r -> "/index.html".equals(r.name())).findFirst().orElseThrow();
@@ -688,8 +688,8 @@ class DashboardServiceIntegrationTest {
         var names = result.stream().map(NameResultTypeCount::name).toList();
         assertFalse(names.contains("/page.php"), "individual .php URLs must not appear");
         assertFalse(names.contains("/other.php"), "individual .php URLs must not appear");
-        assertTrue(names.contains("PHP/WordPress"), "PHP/WordPress label must be present");
-        var phpWpCount = result.stream().filter(n -> "PHP/WordPress".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
+        assertTrue(names.contains("Security scans"), "Security scans label must be present");
+        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
         assertEquals(3, phpWpCount);
     }
 
@@ -697,10 +697,10 @@ class DashboardServiceIntegrationTest {
     void uaUrlsByResultType_aggregatesWpUrlsUnderPhpWordPressLabel() {
         Instant from = Instant.now();
         repository.saveEntries("logs/ua-wp-test.gz", List.of(
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-login.php"),    // matches /wp-% → PHP/WordPress
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-login.php"),    // matches /wp-% → Security scans
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-admin.php"),
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-content/themes/style"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "//wp-login.php"),   // matches //wp-% → also PHP/WordPress
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "//wp-login.php"),   // matches //wp-% → also Security scans
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "//wp-admin/"),
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")
         ));
@@ -714,8 +714,8 @@ class DashboardServiceIntegrationTest {
         assertFalse(names.contains("/wp-content/themes/style"), "individual /wp- URLs must not appear");
         assertFalse(names.contains("//wp-login.php"), "individual //wp- URLs must not appear");
         assertFalse(names.contains("//wp-admin/"), "individual //wp- URLs must not appear");
-        assertTrue(names.contains("PHP/WordPress"), "PHP/WordPress label must be present");
-        var phpWpCount = result.stream().filter(n -> "PHP/WordPress".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
+        assertTrue(names.contains("Security scans"), "Security scans label must be present");
+        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
         assertEquals(5, phpWpCount);
     }
 
@@ -723,11 +723,11 @@ class DashboardServiceIntegrationTest {
     void uaUrlsByResultType_aggregatesNewWordPressPatternsUnderPhpWordPressLabel() {
         Instant from = Instant.now();
         repository.saveEntries("logs/ua-wp-new-test.gz", List.of(
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wordpress/page"),    // /wordpress/% → PHP/WordPress
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wordpress/page"),    // /wordpress/% → Security scans
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/wordpress/admin"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp/api"),            // /wp/% → PHP/WordPress
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php7"),         // .php7 → PHP/WordPress
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/PAGE.PHP7"),         // case-insensitive → PHP/WordPress
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp/api"),            // /wp/% → Security scans
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php7"),         // .php7 → Security scans
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/PAGE.PHP7"),         // case-insensitive → Security scans
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")
         ));
 
@@ -735,8 +735,8 @@ class DashboardServiceIntegrationTest {
                 "Chrome / Windows", from, Instant.now().plusSeconds(5), 10);
 
         var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.contains("PHP/WordPress"), "PHP/WordPress label must be present");
-        var phpWpCount = result.stream().filter(n -> "PHP/WordPress".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
+        assertTrue(names.contains("Security scans"), "Security scans label must be present");
+        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
         assertEquals(5, phpWpCount);
 
         assertTrue(names.contains("/index.html"));
@@ -836,18 +836,18 @@ class DashboardServiceIntegrationTest {
                 entryWithUri("/other.php"),
                 entryWithUri("/wp-login.php"),
                 entryWithUri("/wp-content/themes/style"),
-                entryWithUri("//wp-admin/")      // //wp-% also maps to PHP/WordPress
+                entryWithUri("//wp-admin/")      // //wp-% also maps to Security scans
         ));
 
         var result = dashboardService.topUrlsByResultType(from, Instant.now().plusSeconds(5), 10);
 
         var names = result.stream().map(r -> r.name()).toList();
         assertTrue(names.contains("/index.html"));
-        assertTrue(names.contains("PHP/WordPress"));
+        assertTrue(names.contains("Security scans"));
         assertFalse(names.contains("/page.php"));
         assertFalse(names.contains("/wp-login.php"));
         assertFalse(names.contains("//wp-admin/"));
-        var phpWpTotal = result.stream().filter(r -> "PHP/WordPress".equals(r.name()))
+        var phpWpTotal = result.stream().filter(r -> "Security scans".equals(r.name()))
                 .mapToLong(r -> r.hit() + r.miss() + r.function() + r.error()).sum();
         assertEquals(5, phpWpTotal);
     }
@@ -938,10 +938,10 @@ class DashboardServiceIntegrationTest {
                 entryWithUri("/page.php"),
                 entryWithUri("/page.php"),
                 entryWithUri("/other.php"),
-                entryWithUri("/index.html")   // not PHP/WordPress — must not appear
+                entryWithUri("/index.html")   // not Security scans — must not appear
         ));
 
-        List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("PHP/WordPress", from, Instant.now().plusSeconds(5));
+        List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("Security scans", from, Instant.now().plusSeconds(5));
 
         var names = result.stream().map(NameResultTypeCount::name).toList();
         assertTrue(names.contains("/page.php"));
@@ -958,10 +958,10 @@ class DashboardServiceIntegrationTest {
                 entryWithUri("/wp-login.php"),
                 entryWithUri("/wp-content/themes/style"),
                 entryWithUri("//wp-admin/"),
-                entryWithUri("/index.html")   // not PHP/WordPress — must not appear
+                entryWithUri("/index.html")   // not Security scans — must not appear
         ));
 
-        List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("PHP/WordPress", from, Instant.now().plusSeconds(5));
+        List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("Security scans", from, Instant.now().plusSeconds(5));
 
         var names = result.stream().map(NameResultTypeCount::name).toList();
         assertTrue(names.contains("/wp-login.php"));
@@ -997,10 +997,10 @@ class DashboardServiceIntegrationTest {
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php"),
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/other.php"),
                 entryWithUaAndUri(UA_FIREFOX_LINUX,  "/page.php"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")  // not PHP/WordPress
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")  // not Security scans
         ));
 
-        var result = dashboardService.urlTopUserAgentsByResultType("PHP/WordPress", from, Instant.now().plusSeconds(5), 10);
+        var result = dashboardService.urlTopUserAgentsByResultType("Security scans", from, Instant.now().plusSeconds(5), 10);
 
         var chrome = result.stream().filter(r -> "Chrome / Windows".equals(r.name())).findFirst().orElseThrow();
         assertEquals(2, chrome.hit());

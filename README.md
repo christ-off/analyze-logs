@@ -85,7 +85,7 @@ Key properties:
 | `app.top-limit`, `app.top-detail-limit`, `app.top-urls-limit`, `app.top-referers-limit` | `10`, `20`, `20`, `20` | Number of rows in the "Top …" charts |
 | `app.nb-months-to-keep` | `3` | Months of logs kept in the database |
 | `app.robots-url` | the blog's `/robots.txt` | `robots.txt` fetched by **Refresh Robots** |
-| `uri-stem-groups.groups` | PHP/WordPress, Env/credential file probing, Config/backup dump probing, Open-proxy / IP-echo probing, Java/Spring exploit probing, CGI-bin / router-IoT probing | Groups of `uri_stem` LIKE patterns collapsed into one label on the **Top URLs** chart. A group with `security: true` also feeds the **Security** traffic category. |
+| `uri-stem-groups.groups` | Security scans, Feeds | Groups of `uri_stem` LIKE patterns collapsed into one label on the **Top URLs** chart. A group with `security: true` also feeds the **Security** traffic category. |
 
 ### `application-local.yml` (gitignored — your secrets)
 
@@ -152,7 +152,7 @@ Seven charts, all scoped to the selected date range:
 |-------|-------------|
 | Top User Agents | Horizontal stacked bar — classified UA names by request count, coloured by edge result type. Click a bar to open the UA detail page. |
 | Top Countries | Horizontal stacked bar — request volume by country, coloured by edge result type. Click a bar to open the country detail page. |
-| Top URLs | Horizontal stacked bar — most-requested paths, coloured by edge result type; static assets excluded, and `uri-stem-groups` patterns (PHP/WordPress, `.env`/`.git` probing, backup dumps, actuator/Struts, cgi-bin, etc.) collapsed into one label each. |
+| Top URLs | Horizontal stacked bar — most-requested paths, coloured by edge result type; static assets excluded, and `uri-stem-groups` patterns (PHP/WordPress, `.env`/`.git`, backup dumps, actuator/Struts, cgi-bin, etc.) collapsed into one "Security scans" label. |
 | Top Referers | Horizontal bar — most frequent `Referer` headers; self-referrals and null referers excluded. Known search engines and social sites are grouped under a single label. Click a bar to open the referer detail page. |
 | User Agent Groups | Pie — request share by UA group (Browsers, AI Bots, Search Bots, Other Bots, Apps, Feed Readers). |
 | Platforms | Pie — request share by OS/platform detected from the user agent (iOS, Android, Windows, Mac, Linux, Other). |
@@ -174,7 +174,7 @@ Opened by clicking a bar in **Top User Agents**. Shows charts scoped to a single
 |-------|-------------|
 | Result Types | Pie — edge result type breakdown for this UA |
 | Countries | Pie — geographic distribution of requests |
-| Top URLs | Horizontal stacked bar — most-requested paths for this UA, coloured by edge result type (PHP / WordPress grouping applied) |
+| Top URLs | Horizontal stacked bar — most-requested paths for this UA, coloured by edge result type (security-scan grouping applied) |
 | Requests per Day | Line — daily request trend by edge result type |
 
 ### Country detail page
@@ -184,7 +184,7 @@ Opened by clicking a bar in **Top Countries** or a row of the **Countries** page
 | Chart | Description |
 |-------|-------------|
 | Result Types | Pie — edge result type breakdown for this country |
-| Top URLs | Horizontal stacked bar — most-requested paths from this country, coloured by edge result type (PHP / WordPress grouping applied) |
+| Top URLs | Horizontal stacked bar — most-requested paths from this country, coloured by edge result type (security-scan grouping applied) |
 | Requests per Day | Line — daily request trend by edge result type |
 
 ### Human page

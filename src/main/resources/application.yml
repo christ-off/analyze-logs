@@ -40,7 +40,7 @@ referer-filter:
 
 uri-stem-groups:
   groups:
-    - name: "PHP/WordPress"
+    - name: "Security scans"
       security: true
       patterns:
         - "/wp-%"
@@ -54,9 +54,6 @@ uri-stem-groups:
         - "%/manager/html%"
         - "%/console%"
         - "%phpmyadmin%"
-    - name: "Env/credential file probing"
-      security: true
-      patterns:
         - "%.env%"
         - "%/.git%"
         - "%/.svn%"
@@ -65,9 +62,6 @@ uri-stem-groups:
         - "%/.ssh%"
         - "%/.docker%"
         - "%/.npmrc%"
-    - name: "Config/backup dump probing"
-      security: true
-      patterns:
         - "%.sql"
         - "%.bak"
         - "%.tar.gz"
@@ -77,21 +71,12 @@ uri-stem-groups:
         - "%config.json%"
         - "%.yml"
         - "%.ini"
-    - name: "Open-proxy / IP-echo probing"
-      security: true
-      patterns:
         - "/ip"
-    - name: "Java/Spring exploit probing"
-      security: true
-      patterns:
         - "%/actuator%"
         - "%struts%"
         - "%jndi%"
         - "%/s2-%"
         - "%.action"
-    - name: "CGI-bin / router-IoT probing"
-      security: true
-      patterns:
         - "%/cgi-bin%"
         - "%/boaform%"
         - "%/goform%"
