@@ -43,17 +43,33 @@ uri-stem-groups:
     - name: "Security scans"
       security: true
       excludes:
+        - "/feed.xml"
+        - "/rss.xml"
+        - "/sitemap.xml"
         - "/blogs.json"
         - "/about/data/visitors.json"
         - "/about/data/pages.json"
+      extensions:
+        - json
+        - php
+        - php7
+        - sql
+        - bak
+        - tar.gz
+        - tar
+        - old
+        - yml
+        - ini
+        - action
+        - xml
+        - csv
+        - yaml
+        - htaccess
       patterns:
-        - "%.json"
         - "/wp-%"
         - "//wp-%"
         - "/wordpress/%"
         - "/wp/%"
-        - "%.php"
-        - "%.php7"
         - "%/admin%"
         - "%/administrator%"
         - "%/manager/html%"
@@ -67,21 +83,13 @@ uri-stem-groups:
         - "%/.ssh%"
         - "%/.docker%"
         - "%/.npmrc%"
-        - "%.sql"
-        - "%.bak"
-        - "%.tar.gz"
-        - "%.tar"
         - "%backup%"
-        - "%.old"
         - "%config.json%"
-        - "%.yml"
-        - "%.ini"
         - "/ip"
         - "%/actuator%"
         - "%struts%"
         - "%jndi%"
         - "%/s2-%"
-        - "%.action"
         - "%/cgi-bin%"
         - "%/boaform%"
         - "%/goform%"
