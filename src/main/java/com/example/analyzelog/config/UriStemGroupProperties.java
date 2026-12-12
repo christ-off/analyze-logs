@@ -7,5 +7,10 @@ import java.util.List;
 
 @ConfigurationProperties(prefix = "uri-stem-groups")
 public record UriStemGroupProperties(List<Group> groups) {
-    public record Group(String name, List<String> patterns, @DefaultValue("false") boolean security) {}
+    public record Group(String name, List<String> patterns, @DefaultValue("false") boolean security,
+                        List<String> excludes) {
+        public Group {
+            excludes = excludes == null ? List.of() : excludes;
+        }
+    }
 }

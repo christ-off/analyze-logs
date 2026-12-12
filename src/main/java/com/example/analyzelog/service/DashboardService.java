@@ -264,6 +264,7 @@ public class DashboardService {
     private final EdgeLocationResolver edgeLocationResolver;
     private final ReloadableRefererService refererService;
     private final Map<String, List<String>> groupPatterns;
+    private final Map<String, List<String>> groupExcludes;
     private final List<String> securityGroupNames;
     private final String categoryCaseExpr;
     private final String uriStemExclusionClause;
@@ -285,6 +286,10 @@ public class DashboardService {
                 .collect(Collectors.toMap(
                         UriStemGroupProperties.Group::name,
                         UriStemGroupProperties.Group::patterns));
+        this.groupExcludes = uriStemGroupProperties.groups().stream()
+                .collect(Collectors.toMap(
+                        UriStemGroupProperties.Group::name,
+                        UriStemGroupProperties.Group::excludes));
         this.securityGroupNames = uriStemGroupProperties.groups().stream()
                 .filter(UriStemGroupProperties.Group::security)
                 .map(UriStemGroupProperties.Group::name)
@@ -316,7 +321,8 @@ public class DashboardService {
         StringBuilder sb = new StringBuilder("CASE\n");
         for (var g : groups) {
             for (String pattern : g.patterns()) {
-                sb.append("    WHEN LOWER(uri_stem) LIKE LOWER('").append(pattern).append("') THEN '")
+                sb.append("    WHEN LOWER(uri_stem) LIKE LOWER('").append(pattern).append("')")
+                  .append(excludeSql(g.excludes())).append(" THEN '")
                   .append(g.name()).append("'\n");
             }
         }
@@ -324,13 +330,23 @@ public class DashboardService {
         return sb.toString();
     }
 
+    private static String excludeSql(List<String> excludes) {
+        return excludes.stream()
+                .map(e -> " AND LOWER(uri_stem) NOT LIKE LOWER('" + e + "')")
+                .collect(Collectors.joining());
+    }
+
     private Map.Entry<String, List<Object>> uriStemPredicate(String urlName) {
         List<String> patterns = groupPatterns.get(urlName);
         if (patterns != null) {
+            List<String> excludes = groupExcludes.get(urlName);
             String pred = patterns.stream()
                     .map(_ -> "LOWER(uri_stem) LIKE LOWER(?)")
-                    .collect(Collectors.joining(" OR ", "(", ")"));
-            return Map.entry(pred, List.copyOf(patterns));
+                    .collect(Collectors.joining(" OR ", "(", ")"))
+                    + excludes.stream().map(_ -> " AND LOWER(uri_stem) NOT LIKE LOWER(?)").collect(Collectors.joining());
+            List<Object> params = new ArrayList<>(patterns);
+            params.addAll(excludes);
+            return Map.entry(pred, params);
         }
         return Map.entry("uri_stem = ?", List.of(urlName));
     }
@@ -339,8 +355,9 @@ public class DashboardService {
     // alongside other literal patterns (FEED_URI_LIST) — same trusted-config style as buildUriStemNameCase().
     private String securityUriStemWhenClause() {
         return securityGroupNames.stream()
-                .flatMap(name -> groupPatterns.get(name).stream())
-                .map(pattern -> "LOWER(uri_stem) LIKE LOWER('" + pattern + "')")
+                .flatMap(name -> groupPatterns.get(name).stream()
+                        .map(pattern -> "(LOWER(uri_stem) LIKE LOWER('" + pattern + "')"
+                                + excludeSql(groupExcludes.get(name)) + ")"))
                 .collect(Collectors.joining(" OR "));
     }
 

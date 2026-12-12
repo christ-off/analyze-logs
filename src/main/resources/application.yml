@@ -42,7 +42,12 @@ uri-stem-groups:
   groups:
     - name: "Security scans"
       security: true
+      excludes:
+        - "/blogs.json"
+        - "/about/data/visitors.json"
+        - "/about/data/pages.json"
       patterns:
+        - "%.json"
         - "/wp-%"
         - "//wp-%"
         - "/wordpress/%"
