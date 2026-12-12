@@ -753,6 +753,7 @@ class DashboardServiceIntegrationTest {
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/.idea/workspace.xml"),
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/.htaccess"),
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/blogs.json"),         // excluded
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/about/data/blogs.json"), // excluded
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/about/data/pages.json"), // excluded
                 entryWithUaAndUri(UA_CHROME_WINDOWS, "/sitemap.xml")         // excluded
         ));

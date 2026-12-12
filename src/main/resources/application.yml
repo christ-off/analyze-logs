@@ -47,6 +47,7 @@ uri-stem-groups:
         - "/rss.xml"
         - "/sitemap.xml"
         - "/blogs.json"
+        - "/about/data/blogs.json"
         - "/about/data/visitors.json"
         - "/about/data/pages.json"
       extensions:
