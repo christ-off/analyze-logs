@@ -743,6 +743,33 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
+    void uaUrlsByResultType_securityExtensionsMatchedAndExcludesRespected() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/ua-sec-ext-test.gz", List.of(
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/data.json"),          // .json → Security scans
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/Config.YAML"),        // case-insensitive
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/ci.yml"),
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/credentials.csv"),
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/.idea/workspace.xml"),
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/.htaccess"),
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/blogs.json"),         // excluded
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/about/data/pages.json"), // excluded
+                entryWithUaAndUri(UA_CHROME_WINDOWS, "/sitemap.xml")         // excluded
+        ));
+
+        List<NameResultTypeCount> result = dashboardService.uaUrlsByResultType(
+                "Chrome / Windows", from, Instant.now().plusSeconds(5), 20);
+
+        long scans = result.stream().filter(n -> "Security scans".equals(n.name()))
+                .mapToLong(NameResultTypeCount::total).sum();
+        assertEquals(6, scans);
+        var names = result.stream().map(NameResultTypeCount::name).toList();
+        assertTrue(names.contains("/blogs.json"));
+        assertTrue(names.contains("/about/data/pages.json"));
+        assertTrue(names.contains("/sitemap.xml"));
+    }
+
+    @Test
     void uaRequestsPerDay_countsPerResultType() {
         Instant from = Instant.now();
         repository.saveEntries("logs/ua-rpd-test.gz", List.of(
