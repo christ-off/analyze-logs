@@ -87,6 +87,8 @@ uri-stem-groups:
         - "%backup%"
         - "%config.json%"
         - "/ip"
+        - "/env"
+        - "/_profiler%"
         - "%/actuator%"
         - "%struts%"
         - "%jndi%"
