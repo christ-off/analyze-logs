@@ -336,6 +336,23 @@ public class DashboardService {
                 .collect(Collectors.joining());
     }
 
+    // The (client_ip, user_agent) → traffic-category CTE shared by every query that labels pairs
+    // (topAsnsByResultType, countryStats, humanTrafficByUserAgent, trafficCategories,
+    // coverUserAgentTable). innerFilter is the extra WHERE line inside the CTE when one is needed
+    // (trafficCategories' additionalFilter); pass "" otherwise.
+    private String pairClassCte(String innerFilter) {
+        return """
+                WITH pair_class AS (
+                    SELECT client_ip, user_agent,
+                        %s AS category
+                    FROM cloudfront_logs
+                    WHERE timestamp BETWEEN ? AND ?
+                    %s
+                    GROUP BY client_ip, user_agent
+                )
+                """.formatted(categoryCaseExpr, innerFilter);
+    }
+
     private Map.Entry<String, List<Object>> uriStemPredicate(String urlName) {
         List<String> patterns = groupPatterns.get(urlName);
         if (patterns != null) {
@@ -478,15 +495,7 @@ public class DashboardService {
 
     // ASNs only exist on rows fetched from logs that carry the `asn` field (NULL before) — see 025-add-asn.
     public List<AsnResultTypeCount> topAsnsByResultType(Instant from, Instant to) {
-        String sql = """
-                WITH pair_class AS (
-                    SELECT client_ip, user_agent,
-                        %s AS category
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ?
-                    GROUP BY client_ip, user_agent
-                )
-                """.formatted(categoryCaseExpr) +
+        String sql = pairClassCte("") +
                 SQL_SELECT_ASN + ResultTypeSql.resultTypeSums("c") + ",\n" +
                 "       SUM(CASE WHEN pc.category = 'Probable human' AND c.edge_response_result_type IN (" + HIT_OR_MISS_TYPE_LIST + ") THEN 1 ELSE 0 END) AS human,\n" +
                 "       SUM(CASE WHEN c.uri_stem IN (" + FEED_URI_LIST + ") AND c.edge_response_result_type IN (" + HIT_OR_MISS_TYPE_LIST + ") THEN 1 ELSE 0 END) AS feeds\n" +
@@ -563,30 +572,24 @@ public class DashboardService {
 
     // All countries with result-type counts and the "Probable human" request share (see trafficCategories()).
     public List<CountryStats> countryStats(Instant from, Instant to) {
-        String sql = """
-                WITH pair_class AS (
-                    SELECT client_ip, user_agent,
-                        %s AS category
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ?
-                    GROUP BY client_ip, user_agent
-                )
+        String sql = pairClassCte("") + """
                 SELECT c.country AS code,
                        %s,
                        SUM(CASE WHEN pc.category = 'Probable human' AND c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS human,
                        SUM(CASE WHEN c.uri_stem NOT LIKE '%%.webp' AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS non_webp,
                        SUM(CASE WHEN c.ua_name = '%s' AND c.uri_stem NOT IN (%s) AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS fediverse,
                        SUM(CASE WHEN c.ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS search_bots,
-                       SUM(CASE WHEN c.uri_stem IN ('/feed.xml', '/rss.xml') AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS feeds
+                       SUM(CASE WHEN c.uri_stem IN (%s) AND c.edge_response_result_type IN (%s) THEN 1 ELSE 0 END) AS feeds
                 FROM cloudfront_logs c
                 JOIN pair_class pc ON c.client_ip = pc.client_ip AND c.user_agent = pc.user_agent
                 WHERE c.timestamp BETWEEN ? AND ?
                   AND c.country IS NOT NULL
                 GROUP BY c.country
                 ORDER BY (hit + miss + function + error) DESC
-                """.formatted(categoryCaseExpr, ResultTypeSql.resultTypeSums("c"), HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST,
+                """.formatted(ResultTypeSql.resultTypeSums("c"), HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST,
                         FEDIVERSE_LABEL, FEDIVERSE_PING_PATHS, HIT_OR_MISS_TYPE_LIST,
-                        SEARCH_BOTS_GROUP, HIT_OR_MISS_TYPE_LIST, HIT_OR_MISS_TYPE_LIST);
+                        SEARCH_BOTS_GROUP, HIT_OR_MISS_TYPE_LIST,
+                        FEED_URI_LIST, HIT_OR_MISS_TYPE_LIST);
         String fromSql = TimestampFormat.sqlValue(from);
         String toSql = TimestampFormat.sqlValue(to);
         return jdbc.query(sql, (rs, _) -> {
@@ -815,14 +818,7 @@ public class DashboardService {
     // classifies as "Probable human" — same categoryCaseExpr used by humanTrafficStats()/trafficCategories(),
     // just grouped per user_agent instead of aggregated to one total.
     private List<NameHumanTrafficStats> humanTrafficByUserAgent(String filterClause, Object filterArg, Instant from, Instant to) {
-        String sql = """
-                WITH pair_class AS (
-                    SELECT client_ip, user_agent,
-                        %s AS category
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ?
-                    GROUP BY client_ip, user_agent
-                )
+        String sql = pairClassCte("") + """
                 SELECT c.user_agent AS name,
                        SUM(CASE WHEN pc.category = 'Probable human' THEN 1 ELSE 0 END) AS human,
                        COUNT(*) AS total
@@ -831,7 +827,7 @@ public class DashboardService {
                 WHERE c.timestamp BETWEEN ? AND ?
                   AND c.%s
                 GROUP BY c.user_agent
-                """.formatted(categoryCaseExpr, filterClause);
+                """.formatted(filterClause);
         String fromSql = TimestampFormat.sqlValue(from);
         String toSql = TimestampFormat.sqlValue(to);
         return jdbc.query(sql,
@@ -983,15 +979,7 @@ public class DashboardService {
         String whereAfterRange = additionalFilter.isEmpty() ? "" : SQL_AND_INDENT + additionalFilter + "\n";
         String outerWebpExclusion = excludeWebp ? "  AND c.uri_stem NOT LIKE '%.webp'\n" : "";
 
-        String sql = """
-                WITH pair_class AS (
-                    SELECT client_ip, user_agent,
-                        %s AS category
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ?
-                    %s
-                    GROUP BY client_ip, user_agent
-                )
+        String sql = pairClassCte(whereAfterRange) + """
                 SELECT pc.category AS name,
                        %s
                 FROM cloudfront_logs c
@@ -1006,8 +994,6 @@ public class DashboardService {
                     WHEN 'Security' THEN 3
                     ELSE 4 END
                 """.formatted(
-                categoryCaseExpr,
-                whereAfterRange,
                 ResultTypeSql.resultTypeSums("c"),
                 outerWebpExclusion
         );
@@ -1047,12 +1033,12 @@ public class DashboardService {
         String sql = """
                 SELECT COALESCE(SUM(CASE WHEN ua_name = '%s' AND uri_stem NOT IN (%s) THEN 1 ELSE 0 END), 0) AS fediverse,
                        COALESCE(SUM(CASE WHEN ua_name IN (SELECT ua_label FROM static_ua WHERE ua_group = '%s') THEN 1 ELSE 0 END), 0) AS search_bots,
-                       COALESCE(SUM(CASE WHEN uri_stem IN ('/feed.xml', '/rss.xml') THEN 1 ELSE 0 END), 0) AS feeds
+                       COALESCE(SUM(CASE WHEN uri_stem IN (%s) THEN 1 ELSE 0 END), 0) AS feeds
                 FROM cloudfront_logs
                 WHERE timestamp BETWEEN ? AND ?
                   AND %s
                   AND edge_response_result_type IN (%s)
-                """.formatted(FEDIVERSE_LABEL, FEDIVERSE_PING_PATHS, SEARCH_BOTS_GROUP, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
+                """.formatted(FEDIVERSE_LABEL, FEDIVERSE_PING_PATHS, SEARCH_BOTS_GROUP, FEED_URI_LIST, COUNTRY_FILTER, HIT_OR_MISS_TYPE_LIST);
         return jdbc.queryForObject(sql, (rs, _) -> new CountryClientCounts(
                 rs.getLong("fediverse"), rs.getLong("search_bots"), rs.getLong(FIELD_FEEDS)),
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), country);
@@ -1440,14 +1426,7 @@ public class DashboardService {
 
     // Per raw user agent string: requests, plus how many come from "Probable human" (ip, ua) pairs.
     public List<CoverUserAgent> coverUserAgentTable(Instant from, Instant to, int limit) {
-        String sql = """
-                WITH pair_class AS (
-                    SELECT client_ip, user_agent,
-                        %s AS category
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ?
-                    GROUP BY client_ip, user_agent
-                )
+        String sql = pairClassCte("") + """
                 SELECT c.user_agent AS name,
                        SUM(CASE WHEN pc.category = 'Probable human' THEN 1 ELSE 0 END) AS human,
                        SUM(CASE WHEN c.referer LIKE ? THEN 1 ELSE 0 END) AS blog,
@@ -1460,7 +1439,7 @@ public class DashboardService {
                 GROUP BY c.user_agent
                 ORDER BY (hit + miss + function + error) DESC
                 LIMIT ?
-                """.formatted(categoryCaseExpr, ResultTypeSql.resultTypeSums("c"), COVER_FILTER);
+                """.formatted(ResultTypeSql.resultTypeSums("c"), COVER_FILTER);
         String fromSql = TimestampFormat.sqlValue(from);
         String toSql = TimestampFormat.sqlValue(to);
         String blogLike = COVER_BLOG_REFERER_PREFIX + "%";
