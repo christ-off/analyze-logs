@@ -47,5 +47,6 @@
     <include file="db/changelog/changes/040-static-ua-add-littlefedi.xml"/>
     <include file="db/changelog/changes/041-static-ua-add-duckassistbot.xml"/>
     <include file="db/changelog/changes/042-static-ua-summaly-summerflare-fediverse.xml"/>
+    <include file="db/changelog/changes/043-static-ua-add-sharkey.xml"/>
 
 </databaseChangeLog>

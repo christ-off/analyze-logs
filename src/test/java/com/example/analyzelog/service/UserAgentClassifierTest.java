@@ -97,6 +97,7 @@ class UserAgentClassifierTest {
         "'Friendica/2026.05 DatabaseVersion/1595 Request/SiteInfo/1 https://friendica.me', Fediverse",
         "'Catodon/26.5.0-dev.0 ( https://social.agnos.is)', Fediverse",
         "'Catodon (like Discordbot)', Fediverse",
+        "'Sharkey (like Discordbot)', Fediverse",
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
         "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
         "'SummalyBot/5.2.5', Fediverse",

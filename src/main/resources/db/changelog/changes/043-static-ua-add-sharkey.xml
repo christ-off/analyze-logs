@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Sharkey is a Misskey fork (Fediverse); its preview fetcher sends
+         'Sharkey (like Discordbot)'. Log rows carry the consolidated 'Fediverse' ua_name
+         (see 034). -->
+    <changeSet id="043-static-ua-add-sharkey" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('Sharkey', 'Fediverse', 'Fediverse', 'Sharkey', 96);
+            UPDATE cloudfront_logs SET ua_name = 'Fediverse'
+            WHERE user_agent LIKE '%Sharkey%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
