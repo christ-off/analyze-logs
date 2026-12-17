@@ -50,6 +50,9 @@ uri-stem-groups:
         - "/about/data/blogs.json"
         - "/about/data/visitors.json"
         - "/about/data/pages.json"
+        - "/.well-known/%"
+        - "/bibliotheque-reves-secrets%"
+        - "/assets/%"
       extensions:
         - json
         - php
@@ -66,6 +69,24 @@ uri-stem-groups:
         - csv
         - yaml
         - htaccess
+        - tfstate
+        - tfvars
+        - key
+        - pem
+        - log
+        - gz
+        - zip
+        - rdb
+        - aof
+        - toml
+        - properties
+        - conf
+        - config
+        - axd
+        - inc
+        - settings
+        - ppk
+        - pub
       patterns:
         - "/wp-%"
         - "//wp-%"
@@ -102,6 +123,35 @@ uri-stem-groups:
         - "%2570%2568%2570%"
         - "%256a%2573%256f%256e%"
         - "%2564%2565%2562%2575%2567%"
+        - "%/.%"
+        - "%/id_rsa%"
+        - "%/id_dsa%"
+        - "%/id_ecdsa%"
+        - "%/id_ed25519%"
+        - "%authorized_keys%"
+        - "%known_hosts%"
+        - "%credential%"
+        - "%secret%"
+        - "%_log"
+        - "%_history"
+        - "%-token"
+        - "%/storage/%"
+        - "%/CVS/%"
+        - "%/_darcs/%"
+        - "/Jenkinsfile"
+        - "/Procfile"
+        - "/server-status"
+        - "/core"
+        - "%/env.js"
+        - "%/env.%.js"
+        - "%/runtime-env.js"
+        - "%/config.js"
+        - "%netrc%"
+        - "%/env-config.js"
+        - "%/runtime-config.js"
+        - "%/aws-exports.js"
+        - "%/secrets.py"
+        - "%/secrets.ts"
     - name: "Feeds"
       patterns:
         - "/feed.xml"
