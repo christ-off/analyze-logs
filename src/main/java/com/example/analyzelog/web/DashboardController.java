@@ -67,6 +67,7 @@ class DashboardController extends DateRangeController {
         var dateRange = resolveRange(range, from, to);
         addDateAttributes(model, dateRange, resolveActiveRange(range, from, to));
         model.addAttribute("humanTrafficStats", dashboardService.asnHumanTrafficStats(asn, dateRange.from(), dateRange.to()));
+        model.addAttribute("hasScanReport", dashboardService.hasAsnSecurityScans(asn, dateRange.from(), dateRange.to()));
         return "asn-detail";
     }
 

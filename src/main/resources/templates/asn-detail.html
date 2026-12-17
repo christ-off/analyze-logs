@@ -18,6 +18,8 @@
             <span th:text="${#numbers.formatDecimal(humanTrafficStats.percentage(), 1, 1)} + '%'"></span>
             <span class="text-muted small"
                   th:text="'(' + ${humanTrafficStats.humanRequests()} + ' / ' + ${humanTrafficStats.totalRequests()} + ' requests)'"></span>
+            <a th:if="${hasScanReport}" id="downloadReport" class="btn btn-sm btn-outline-danger ms-auto"
+               th:href="@{/api/asn-detail/report(asn=${asn},from=${fromDate},to=${toDate})}">Download Report</a>
         </div>
     </div>
 

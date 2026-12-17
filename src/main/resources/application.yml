@@ -39,54 +39,148 @@ referer-filter:
   self-referers: []
 
 uri-stem-groups:
-  groups:
-    - name: "Security scans"
-      security: true
-      excludes:
-        - "/feed.xml"
-        - "/rss.xml"
-        - "/sitemap.xml"
-        - "/blogs.json"
-        - "/about/data/blogs.json"
-        - "/about/data/visitors.json"
-        - "/about/data/pages.json"
-        - "/.well-known/%"
-        - "/bibliotheque-reves-secrets%"
-        - "/assets/%"
+  # Scan patterns live here only; the dashboard's single "Security scans" group is built from them.
+  # A request goes to the first matching section, so keep "Other security scans" last.
+  security-excludes:
+    - "/feed.xml"
+    - "/rss.xml"
+    - "/sitemap.xml"
+    - "/blogs.json"
+    - "/about/data/blogs.json"
+    - "/about/data/visitors.json"
+    - "/about/data/pages.json"
+    - "/.well-known/%"
+    - "/bibliotheque-reves-secrets%"
+    - "/assets/%"
+  security-sections:
+    - name: "Environment files"
+      patterns:
+        - "%.env%"
+        - "/env"
+        - "%/env.js"
+        - "%/env.%.js"
+        - "%/runtime-env.js"
+        - "%/env-config.js"
+        - "%/runtime-config.js"
+        - "%wp-config%"
+    - name: "Cloud credentials"
+      patterns:
+        - "%/.aws%"
+        - "%/.azure%"
+        - "%/.do/%"
+        - "%/.oci%"
+        - "%/.config/gcloud%"
+        - "%/.s3cfg%"
+        - "%aws-credentials%"
+        - "%aws_credentials%"
+        - "%/aws-exports.js"
+        - "%service-account%"
+        - "%gcloud-service-key%"
+        - "%client_secret%"
       extensions:
-        - json
-        - php
-        - php7
-        - sql
-        - bak
-        - tar.gz
-        - tar
-        - old
-        - yml
-        - ini
-        - action
-        - xml
-        - csv
-        - yaml
-        - htaccess
         - tfstate
         - tfvars
+    - name: "Developer and AI-tool secrets"
+      patterns:
+        - "%/.git/%"
+        - "%/.git-%"
+        - "%/.gitconfig%"
+        - "%/.svn%"
+        - "%/.hg%"
+        - "%/.bzr%"
+        - "%/CVS/%"
+        - "%/_darcs/%"
+        - "%/.npmrc%"
+        - "%/.pypirc%"
+        - "%/.yarnrc%"
+        - "%/.pnpmrc%"
+        - "%/.pip/%"
+        - "%/.m2/%"
+        - "%/.gem/%"
+        - "%/.cargo/%"
+        - "%/.gradle/%"
+        - "%netrc%"
+        - "%/.hub"
+        - "%/.config/hub"
+        - "%/.vscode%"
+        - "%/.idea%"
+        - "%/.docker%"
+        - "%/.dockercfg"
+        - "%/.claude%"
+        - "%/.cursor%"
+        - "%/.codex%"
+        - "%/.config/github-copilot%"
+        - "%/.config/aider%"
+        - "%/.vault-token"
+        - "%/vault-token"
+        - "%_history"
+        - "%/.credentials"
+        - "%/.secrets"
+        - "%/.esmtprc"
+        - "%/.msmtprc"
+        - "%/.mc/%"
+        - "%/.dbeaver%"
+        - "%/.config/stripe%"
+        - "%/.stripe%"
+        - "%/.twilio%"
+        - "%/.sendgrid%"
+        - "%/.mailgun%"
+        - "%/.config/sendgrid%"
+        - "%/.config/postmark%"
+        - "%/.okta%"
+        - "%/.chef%"
+        - "%/.flaskenv"
+    - name: "SSH and private keys"
+      patterns:
+        - "%/.ssh%"
+        - "%/.gnupg%"
+        - "%/id_rsa%"
+        - "%/id_dsa%"
+        - "%/id_ecdsa%"
+        - "%/id_ed25519%"
+        - "%authorized_keys%"
+        - "%known_hosts%"
+      extensions:
         - key
         - pem
-        - log
+        - ppk
+        - pub
+    - name: "Database dumps and backups"
+      patterns:
+        - "%backup%"
+        - "%/.my.cnf"
+        - "%/.pgpass"
+      extensions:
+        - sql
+        - bak
+        - old
+        - tar.gz
+        - tar
         - gz
         - zip
         - rdb
         - aof
-        - toml
-        - properties
-        - conf
-        - config
-        - axd
-        - inc
-        - settings
-        - ppk
-        - pub
+    - name: "CI/CD and Kubernetes"
+      patterns:
+        - "%/.kube%"
+        - "%/run/secrets%"
+        - "%/var/run/secrets%"
+        - "%/.github/%"
+        - "%/.gitlab%"
+        - "%/.circleci%"
+        - "%/.woodpecker%"
+        - "%/.travis%"
+        - "%bitbucket-pipelines%"
+        - "%/Jenkinsfile"
+        - "%cloudbuild%"
+        - "%/Dockerrun%"
+        - "%/railway.toml"
+        - "%/fly.toml"
+        - "%/netlify.toml"
+        - "%/Procfile"
+        - "%/.platform.app.yaml"
+        - "%/.shopify%"
+    - name: "Framework and debug endpoints"
       patterns:
         - "/wp-%"
         - "//wp-%"
@@ -97,20 +191,8 @@ uri-stem-groups:
         - "%/manager/html%"
         - "%/console%"
         - "%phpmyadmin%"
-        - "%.env%"
-        - "%/.git%"
-        - "%/.svn%"
-        - "%/.aws%"
-        - "%/.vscode%"
-        - "%/.ssh%"
-        - "%/.docker%"
-        - "%/.npmrc%"
-        - "%backup%"
-        - "%config.json%"
-        - "/ip"
-        - "/env"
-        - "/_profiler%"
         - "%/actuator%"
+        - "%/_profiler%"
         - "%struts%"
         - "%jndi%"
         - "%/s2-%"
@@ -118,40 +200,45 @@ uri-stem-groups:
         - "%/boaform%"
         - "%/goform%"
         - "%setup.cgi%"
+        - "%/server-status%"
+        - "%/core"
+        - "%/config.js"
+        - "%/storage/%"
+        - "%_log"
+      extensions:
+        - php
+        - php7
+        - action
+        - axd
+        - log
+        - inc
+    - name: "Other security scans"
+      patterns:
+        - "%/.%"
+        - "%credential%"
+        - "%secret%"
+        - "%config.json%"
+        - "/ip"
+        - "%-token"
         - "%252e%"
         - "%2565%256e%2576%"
         - "%2570%2568%2570%"
         - "%256a%2573%256f%256e%"
         - "%2564%2565%2562%2575%2567%"
-        - "%/.%"
-        - "%/id_rsa%"
-        - "%/id_dsa%"
-        - "%/id_ecdsa%"
-        - "%/id_ed25519%"
-        - "%authorized_keys%"
-        - "%known_hosts%"
-        - "%credential%"
-        - "%secret%"
-        - "%_log"
-        - "%_history"
-        - "%-token"
-        - "%/storage/%"
-        - "%/CVS/%"
-        - "%/_darcs/%"
-        - "/Jenkinsfile"
-        - "/Procfile"
-        - "/server-status"
-        - "/core"
-        - "%/env.js"
-        - "%/env.%.js"
-        - "%/runtime-env.js"
-        - "%/config.js"
-        - "%netrc%"
-        - "%/env-config.js"
-        - "%/runtime-config.js"
-        - "%/aws-exports.js"
-        - "%/secrets.py"
-        - "%/secrets.ts"
+      extensions:
+        - json
+        - yml
+        - yaml
+        - ini
+        - xml
+        - csv
+        - htaccess
+        - toml
+        - properties
+        - conf
+        - config
+        - settings
+  groups:
     - name: "Feeds"
       patterns:
         - "/feed.xml"

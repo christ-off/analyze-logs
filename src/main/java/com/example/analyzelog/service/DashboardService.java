@@ -247,6 +247,9 @@ public class DashboardService {
 
     private static final String GROUP_BY_UA_NAME = "GROUP BY ua_name\n";
     private final String sqlUriByResultType;
+    // Same as sqlUriByResultType, but "Security scans" is split into its report sections (ASN page only).
+    private final String sqlAsnUriByResultType;
+    private final List<UriStemGroupProperties.Group> securitySections;
     private static final String SQL_URI_RESULT_TYPE_GROUP_ORDER =
             "GROUP BY name\n" + ResultTypeSql.ORDER_BY_TOTAL_DESC + LIMIT_PARAM;
     private static final String SQL_DAILY_SELECT = """
@@ -297,11 +300,11 @@ public class DashboardService {
         this.categoryCaseExpr = CATEGORY_CASE_EXPR_TEMPLATE.formatted(FEED_URI_LIST, securityUriStemWhenClause(),
                 RESULT_TYPE_HIT_OR_MISS,
                 HUMAN_EVIDENCE_SVG_PREDICATE, RESULT_TYPE_HIT_OR_MISS);
-        this.sqlUriByResultType = "SELECT \n" +
-                buildUriStemNameCase(uriStemGroupProperties.groups()) +
-                RESULT_TYPE_SUMS + "\n" +
-                "FROM cloudfront_logs\n" +
-                "WHERE timestamp BETWEEN ? AND ?\n";
+        this.sqlUriByResultType = uriByResultTypeSql(uriStemGroupProperties.groups());
+        this.securitySections = uriStemGroupProperties.securitySections();
+        List<UriStemGroupProperties.Group> asnGroups = new ArrayList<>(securitySections);
+        uriStemGroupProperties.groups().stream().filter(g -> !g.security()).forEach(asnGroups::add);
+        this.sqlAsnUriByResultType = uriByResultTypeSql(asnGroups);
         this.uriStemExclusionClause = excludedExtensions.stream()
                 .map(_ -> URI_STEM_EXCLUSION_PREDICATE)
                 .collect(Collectors.joining(AND_SEPARATOR));
@@ -315,6 +318,14 @@ public class DashboardService {
         this.selfExclusionClause = selfPatterns.stream()
                 .map(_ -> "referer NOT LIKE ?")
                 .collect(Collectors.joining(AND_SEPARATOR));
+    }
+
+    private static String uriByResultTypeSql(List<UriStemGroupProperties.Group> groups) {
+        return "SELECT \n" +
+                buildUriStemNameCase(groups) +
+                RESULT_TYPE_SUMS + "\n" +
+                "FROM cloudfront_logs\n" +
+                "WHERE timestamp BETWEEN ? AND ?\n";
     }
 
     private static String buildUriStemNameCase(List<UriStemGroupProperties.Group> groups) {
@@ -534,7 +545,38 @@ public class DashboardService {
     }
 
     public List<NameResultTypeCount> asnUrlsByResultType(String asn, Instant from, Instant to, int limit) {
-        return urlsByResultType(ASN_FILTER, List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), asn), limit);
+        return urlsByResultType(sqlAsnUriByResultType, ASN_FILTER,
+                List.of(TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), asn), limit);
+    }
+
+    // "Scans" = security-pattern requests that the CloudFront function answered itself.
+    private String asnSecurityScanFilter() {
+        return ASN_FILTER + " AND edge_response_result_type IN (" + ResultTypeSql.FUNCTION_TYPE_LIST + ")"
+                + " AND (" + securityUriStemWhenClause() + ")";
+    }
+
+    public boolean hasAsnSecurityScans(String asn, Instant from, Instant to) {
+        if (securitySections.isEmpty()) {
+            return false;
+        }
+        Boolean found = jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM cloudfront_logs WHERE timestamp BETWEEN ? AND ? AND "
+                        + asnSecurityScanFilter() + ")",
+                Boolean.class, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), asn);
+        return Boolean.TRUE.equals(found);
+    }
+
+    // Columns: name (report section), timestamp, method, uri_stem, client_ip. Args: from, to, asn.
+    String asnSecurityScanSql() {
+        return "SELECT " + buildUriStemNameCase(securitySections)
+                + " timestamp, method, uri_stem, client_ip\n"
+                + "FROM cloudfront_logs\n"
+                + "WHERE timestamp BETWEEN ? AND ? AND " + asnSecurityScanFilter() + "\n"
+                + "ORDER BY timestamp, id";
+    }
+
+    List<String> securitySectionNames() {
+        return securitySections.stream().map(UriStemGroupProperties.Group::name).toList();
     }
 
     public List<DailyResultTypeCount> asnRequestsPerDay(String asn, Instant from, Instant to) {
@@ -640,7 +682,12 @@ public class DashboardService {
     }
 
     private List<NameResultTypeCount> urlsByResultType(String additionalFilter, List<Object> baseArgs, int limit) {
-        String sql = sqlUriByResultType
+        return urlsByResultType(sqlUriByResultType, additionalFilter, baseArgs, limit);
+    }
+
+    private List<NameResultTypeCount> urlsByResultType(String selectSql, String additionalFilter,
+                                                       List<Object> baseArgs, int limit) {
+        String sql = selectSql
                 + andClause(additionalFilter)
                 + andClause(uriStemExclusionClause)
                 + SQL_URI_RESULT_TYPE_GROUP_ORDER;

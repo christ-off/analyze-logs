@@ -3,20 +3,31 @@ package com.example.analyzelog.web;
 import com.example.analyzelog.config.AppProperties;
 import com.example.analyzelog.model.DailyResultTypeCount;
 import com.example.analyzelog.model.NameResultTypeCount;
+import com.example.analyzelog.model.SecurityScanReport;
 import com.example.analyzelog.service.DashboardService;
+import com.example.analyzelog.service.SecurityScanReportService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/asn-detail")
 class AsnDetailController extends DetailControllerBase {
 
-    public AsnDetailController(DashboardService dashboardService, AppProperties appProperties) {
+    private final SecurityScanReportService reportService;
+
+    public AsnDetailController(DashboardService dashboardService, AppProperties appProperties,
+                               SecurityScanReportService reportService) {
         super(dashboardService, appProperties);
+        this.reportService = reportService;
     }
 
     @GetMapping("/ua-split")
@@ -41,5 +52,22 @@ class AsnDetailController extends DetailControllerBase {
             @RequestParam String from, @RequestParam String to) {
         var range = range(from, to);
         return dashboardService.asnRequestsPerDay(asn, range.from(), range.to());
+    }
+
+    // Markdown abuse report of the ASN's security scans (requests the CloudFront function blocked).
+    @GetMapping("/report")
+    public ResponseEntity<String> report(
+            @RequestParam String asn,
+            @RequestParam String from, @RequestParam String to) {
+        var range = range(from, to);
+        SecurityScanReport report = reportService.asnReport(asn, range.from(), range.to());
+        if (report.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        String filename = "abuse-AS" + asn.replaceAll("\\W", "") + "-" + from + ".md";
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "markdown", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .body(report.toMarkdown());
     }
 }

@@ -15,6 +15,7 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @WebMvcTest(DashboardController.class)
@@ -113,6 +114,19 @@ class DashboardControllerTest {
                 .model().containsEntry("asnTitle", "AS24940 - Hetzner - hosting")
                          .containsEntry("activeRange", "7d")
                          .containsEntry("humanTrafficStats", new HumanTrafficStats(3, 4));
+    }
+
+    @Test
+    void asnDetailShowsReportButtonOnlyWhenThereAreScans() {
+        when(dashboardService.asnTitle("396982")).thenReturn("AS396982 - Google");
+        when(dashboardService.hasAsnSecurityScans(eq("396982"), any(Instant.class), any(Instant.class))).thenReturn(true);
+
+        assertThat(mvc.get().uri("/asn-detail").param("asn", "396982").exchange())
+                .hasStatusOk().model().containsEntry("hasScanReport", true);
+        assertThat(mvc.get().uri("/asn-detail").param("asn", "396982").exchange())
+                .bodyText().contains("Download Report");
+        assertThat(mvc.get().uri("/asn-detail").param("asn", "24940").exchange())
+                .bodyText().doesNotContain("Download Report");
     }
 
     @Test

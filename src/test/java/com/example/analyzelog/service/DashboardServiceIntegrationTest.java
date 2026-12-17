@@ -59,6 +59,9 @@ class DashboardServiceIntegrationTest {
     DashboardService dashboardService;
 
     @Autowired
+    SecurityScanReportService reportService;
+
+    @Autowired
     JdbcTemplate testJdbc;
 
     @BeforeEach
@@ -360,6 +363,66 @@ class DashboardServiceIntegrationTest {
         NameResultTypeCount about = result.stream().filter(r -> "/about.html".equals(r.name())).findFirst().orElseThrow();
         assertEquals(1, about.hit());
         assertEquals(1, about.miss());
+    }
+
+    @Test
+    void asnUrlsByResultType_splitsSecurityScansIntoReportSections() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/asn-url-sections-test.gz", List.of(
+                scanEntry("77001", "9.9.9.9", "/.env", "FunctionGeneratedResponse"),
+                scanEntry("77001", "9.9.9.9", "/id_rsa", "FunctionGeneratedResponse"),
+                scanEntry("77001", "9.9.9.9", "/wp-login.php", "FunctionGeneratedResponse"),
+                scanEntry("77001", "9.9.9.9", "/index.html", "Hit")));
+
+        var names = dashboardService.asnUrlsByResultType("77001", from, Instant.now().plusSeconds(5), 10)
+                .stream().map(NameResultTypeCount::name).toList();
+
+        assertTrue(names.containsAll(List.of("Environment files", "SSH and private keys",
+                "Framework and debug endpoints", "/index.html")), names.toString());
+        assertFalse(names.contains("Security scans"), "ASN page shows sections, not the global label");
+    }
+
+    @Test
+    void asnSecurityScanReport_groupsFunctionBlockedScansBySection() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/asn-scan-report-test.gz", List.of(
+                scanEntry("77002", "9.9.9.2", "/id_rsa", "FunctionGeneratedResponse"),
+                scanEntry("77002", "9.9.9.1", "/.env", "FunctionGeneratedResponse"),
+                scanEntry("77002", "9.9.9.1", "/terraform.tfstate", "FunctionGeneratedResponse"),
+                scanEntry("77002", "9.9.9.1", "/.env.local", "Miss"),               // reached origin — not a blocked scan
+                scanEntry("77002", "9.9.9.1", "/index.html", "FunctionGeneratedResponse"), // not a scan pattern
+                scanEntry("77003", "8.8.8.8", "/.env", "FunctionGeneratedResponse")));     // other ASN
+
+        var report = reportService.asnReport("77002", from, Instant.now().plusSeconds(5));
+
+        assertEquals(List.of("9.9.9.1", "9.9.9.2"), report.ips());
+        assertEquals(List.of("Environment files", "Cloud credentials", "SSH and private keys"),
+                List.copyOf(report.linesBySection().keySet()));
+        assertEquals(1, report.linesBySection().get("Environment files").size());
+        assertTrue(report.linesBySection().get("Environment files").getFirst().endsWith("Z  GET /.env"));
+        assertTrue(report.toMarkdown().startsWith("# Requests from 9.9.9.1, 9.9.9.2 (AS77002)\n"));
+    }
+
+    @Test
+    void hasAsnSecurityScans_onlyForFunctionBlockedScans() {
+        Instant from = Instant.now();
+        repository.saveEntries("logs/asn-has-scans-test.gz", List.of(
+                scanEntry("77004", "9.9.9.4", "/.env", "FunctionGeneratedResponse"),
+                scanEntry("77005", "9.9.9.5", "/.env", "Miss")));
+        Instant to = Instant.now().plusSeconds(5);
+
+        assertTrue(dashboardService.hasAsnSecurityScans("77004", from, to));
+        assertFalse(dashboardService.hasAsnSecurityScans("77005", from, to));
+        assertTrue(reportService.asnReport("77005", from, to).isEmpty());
+    }
+
+    private CloudFrontLogEntry scanEntry(String asn, String clientIp, String uriStem, String responseResultType) {
+        return new CloudFrontLogEntry(
+                Instant.now(), "SFO53-P7", clientIp, "GET",
+                uriStem, 404,
+                null, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                responseResultType, responseResultType, responseResultType,
+                null, "US", asn);
     }
 
     @Test
