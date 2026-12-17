@@ -124,9 +124,9 @@ class DashboardControllerTest {
         assertThat(mvc.get().uri("/asn-detail").param("asn", "396982").exchange())
                 .hasStatusOk().model().containsEntry("hasScanReport", true);
         assertThat(mvc.get().uri("/asn-detail").param("asn", "396982").exchange())
-                .bodyText().contains("Download Report");
+                .bodyText().contains("Download Abuse Report");
         assertThat(mvc.get().uri("/asn-detail").param("asn", "24940").exchange())
-                .bodyText().doesNotContain("Download Report");
+                .bodyText().doesNotContain("Download Abuse Report");
     }
 
     @Test
