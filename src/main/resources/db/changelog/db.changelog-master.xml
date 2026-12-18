@@ -49,5 +49,6 @@
     <include file="db/changelog/changes/042-static-ua-summaly-summerflare-fediverse.xml"/>
     <include file="db/changelog/changes/043-static-ua-add-sharkey.xml"/>
     <include file="db/changelog/changes/044-static-ua-add-piefed.xml"/>
+    <include file="db/changelog/changes/045-cloudfront-logs-asn-index.xml"/>
 
 </databaseChangeLog>
