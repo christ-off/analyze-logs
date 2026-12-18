@@ -60,13 +60,15 @@ class AsnDetailController extends DetailControllerBase {
             @RequestParam String asn,
             @RequestParam String from, @RequestParam String to) {
         var range = range(from, to);
-        SecurityScanReport report = reportService.asnReport(asn, range.from(), range.to());
+        String safeAsn = asn.replaceAll("\\W", "");
+        SecurityScanReport report = reportService.asnReport(safeAsn, range.from(), range.to());
         if (report.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        String filename = "abuse-AS" + asn.replaceAll("\\W", "") + "-" + from + ".md";
+        String filename = "abuse-AS" + safeAsn + "-" + from + ".md";
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "markdown", StandardCharsets.UTF_8))
+                .header("X-Content-Type-Options", "nosniff")
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
                 .body(report.toMarkdown());
     }
