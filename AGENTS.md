@@ -6,4 +6,4 @@
 - commit and push on main branch using the current identity
 - Ensure that test coverage is relevant
 - When upgrading cover maven, javascript and github actions
-- The current logs are sotre in project root logs.db
+- The current logs are stored in project root logs.db
