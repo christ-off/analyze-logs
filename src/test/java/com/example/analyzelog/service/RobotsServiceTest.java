@@ -114,6 +114,7 @@ class RobotsServiceTest {
 
         Instant from = Instant.now();
         repository.saveEntries("logs/robots-allowed-test.gz", List.of(
+                entryWithUaAndUri(UA_GOOGLEBOT, "/robots.txt", "Hit"),
                 entryWithUaAndUri(UA_GOOGLEBOT, "/index.html", "Hit"),        // allowed
                 entryWithUaAndUri(UA_GOOGLEBOT, "/assets/app.js", "Hit")      // disallowed for Googlebot
         ));
@@ -135,6 +136,35 @@ class RobotsServiceTest {
         ));
 
         assertTrue(robotsService.findDisobedientBots(from, Instant.now().plusSeconds(5)).isEmpty());
+    }
+
+    @Test
+    void findDisobedientBots_excludesBotsThatNeverFetchedRobotsTxt() {
+        allowListRules();
+
+        Instant from = Instant.now();
+        repository.saveEntries("logs/robots-disobedient-skipper-test.gz", List.of(
+                entryWithUaAndUri(UA_CLAUDEBOT, "/index.html", "Hit")    // listed as skipping instead
+        ));
+        Instant to = Instant.now().plusSeconds(5);
+
+        assertTrue(robotsService.findDisobedientBots(from, to).isEmpty());
+        assertEquals(1, robotsService.findBotsSkippingRobotsTxt(from, to).size());
+    }
+
+    @Test
+    void findDisobedientBots_robotsTxtFetchOutsideSelectedRangeStillCounts() {
+        allowListRules();
+        repository.saveEntries("logs/robots-disobedient-history-test.gz", List.of(
+                entryWithUaAndUri(UA_CLAUDEBOT, "/robots.txt", "Hit")
+        ));
+
+        Instant from = Instant.now();
+        repository.saveEntries("logs/robots-disobedient-recent-test.gz", List.of(
+                entryWithUaAndUri(UA_CLAUDEBOT, "/index.html", "Hit")
+        ));
+
+        assertEquals(1, robotsService.findDisobedientBots(from, Instant.now().plusSeconds(5)).size());
     }
 
     @Test

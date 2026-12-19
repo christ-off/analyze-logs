@@ -92,6 +92,15 @@ public class RobotsService {
                   AND r.user_agent = CASE WHEN EXISTS (SELECT 1 FROM robots_rules n WHERE n.user_agent = c.ua_name)
                                           THEN c.ua_name ELSE '*' END))""";
 
+    // ua_name families that requested /robots.txt at least once, anywhere in the full log.
+    private static final String ROBOTS_TXT_FETCHERS =
+            "SELECT DISTINCT ua_name FROM cloudfront_logs WHERE uri_stem = '/robots.txt' AND ua_name IS NOT NULL";
+
+    // Known bots that never fetched robots.txt belong to the "skipping" list, not the "disobedient" one.
+    private static final String NOT_SKIPPING_ROBOTS_TXT =
+            "(c.ua_name IN (" + ROBOTS_TXT_FETCHERS + ")\n" +
+            "       OR c.ua_name NOT IN (SELECT ua_label FROM static_ua WHERE ua_group IN (" + DashboardService.BOT_UA_GROUPS_SQL_LIST + ")))";
+
     private static final String COL_USER_AGENT = "user_agent";
     private static final String COL_COUNT = "count";
     private static final String COL_ERROR = "error";
@@ -105,6 +114,7 @@ public class RobotsService {
                 "FROM cloudfront_logs c\n" +
                 "WHERE " + BOT_SCOPE +
                 "  AND " + VIOLATION + "\n" +
+                "  AND " + NOT_SKIPPING_ROBOTS_TXT + "\n" +
                 "GROUP BY c.user_agent\n" +
                 "ORDER BY count DESC\n",
                 (rs, _) -> new DisobedientBot(
@@ -145,7 +155,7 @@ public class RobotsService {
     public List<RobotsTxtSkippingBot> findBotsSkippingRobotsTxt(Instant from, Instant to) {
         return jdbc.query(
                 "WITH robots_txt_fetchers AS (\n" +
-                "    SELECT DISTINCT ua_name FROM cloudfront_logs WHERE uri_stem = '/robots.txt'\n" +
+                "    " + ROBOTS_TXT_FETCHERS + "\n" +
                 ")\n" +
                 "SELECT c.user_agent,\n" +
                 "       COUNT(*) AS count,\n" +
