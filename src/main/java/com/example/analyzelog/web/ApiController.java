@@ -148,10 +148,16 @@ class ApiController {
         return dashboardService.topReferers(range.from(), range.to(), appProperties.topReferersLimit());
     }
 
-    @GetMapping("/top-bots")
-    public List<NameResultTypeCount> topBots(@RequestParam String from, @RequestParam String to) {
+    @GetMapping("/top-search-bots")
+    public List<NameResultTypeCount> topSearchBots(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);
-        return dashboardService.topBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
+        return dashboardService.topSearchBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
+    }
+
+    @GetMapping("/top-other-bots")
+    public List<NameResultTypeCount> topOtherBots(@RequestParam String from, @RequestParam String to) {
+        var range = DateRange.fromParams(from, to);
+        return dashboardService.topOtherBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/browser-config")

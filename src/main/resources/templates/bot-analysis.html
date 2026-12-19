@@ -14,10 +14,19 @@
 
     <th:block th:replace="~{fragments/toolbar :: toolbar('/bot-analysis')}"></th:block>
 
-    <!-- Most active bots -->
+    <!-- Most active search engine crawlers -->
     <div class="card mb-4">
-        <div class="card-header fw-semibold">Most Active Bots</div>
-        <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopBots"></canvas></div>
+        <div class="card-header fw-semibold">Top Search Engine Crawlers</div>
+        <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopSearchBots"></canvas></div>
+    </div>
+
+    <!-- Most active AI and other bots -->
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            Top Other Bots
+            <span class="text-muted fw-normal small ms-2">AI bots, SEO tools, scanners and other known bots</span>
+        </div>
+        <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopOtherBots"></canvas></div>
     </div>
 
     <!-- Browsers fetching config files -->

@@ -246,8 +246,11 @@ describe('initRobotsRefresh', () => {
     });
 });
 
-describe('loadAllCharts (Most Active Bots)', () => {
-    it('links the top bots bars to /ua-detail, like the other user agents charts', async () => {
+describe('loadAllCharts (top bots charts)', () => {
+    it.each([
+        ['top-search-bots?', 'chartTopSearchBots', 'Googlebot'],
+        ['top-other-bots?', 'chartTopOtherBots', 'ClaudeBot'],
+    ])('renders %s into %s with bars linking to /ua-detail', async (prefix, expectedCanvas, name) => {
         document.body.innerHTML = BOTS_HTML;
         vi.clearAllMocks();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve([]) }));
@@ -255,12 +258,12 @@ describe('loadAllCharts (Most Active Bots)', () => {
         loadAllCharts();
         await flushPromises();
 
-        const botsCall = Charts.loadChart.mock.calls.find(([endpoint]) => endpoint.startsWith('top-bots?'));
+        const botsCall = Charts.loadChart.mock.calls.find(([endpoint]) => endpoint.startsWith(prefix));
         expect(botsCall).toBeDefined();
         const [, renderFn] = botsCall;
-        renderFn([{ name: 'Googlebot', hit: 2, miss: 1, function: 0, error: 0 }]);
+        renderFn([{ name, hit: 2, miss: 1, function: 0, error: 0 }]);
         const [canvasId, , urlFn] = Charts.horizontalStackedBar.mock.calls[0];
-        expect(canvasId).toBe('chartTopBots');
-        expect(urlFn({ name: 'Googlebot' })).toMatch(/\/ua-detail\?ua=Googlebot/);
+        expect(canvasId).toBe(expectedCanvas);
+        expect(urlFn({ name })).toContain(`/ua-detail?ua=${name}`);
     });
 });

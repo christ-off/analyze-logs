@@ -68,7 +68,8 @@ export function initRobotsRefresh() {
 export function loadAllCharts() {
 
     const p = buildBaseParams({});
-    loadUaChart('chartTopBots', `top-bots?${p}`);
+    loadUaChart('chartTopSearchBots', `top-search-bots?${p}`);
+    loadUaChart('chartTopOtherBots', `top-other-bots?${p}`);
     loadBrowserConfigFetches();
     loadDisobedientSection();
     loadObedientSection();

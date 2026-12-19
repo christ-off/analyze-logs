@@ -30,6 +30,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1277,22 +1278,26 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void topBots_listsOnlyKnownBotsWithResultTypeSums() {
+    void topSearchAndOtherBots_splitKnownBotsByGroup() {
         Instant from = Instant.now();
         repository.saveEntries("logs/top-bots-test.gz", List.of(
                 entryWithUaAndResultType(UA_GOOGLEBOT, "Hit"),
                 entryWithUaAndResultType(UA_GOOGLEBOT, "Hit"),
-                entryWithUaAndResultType("ClaudeBot/1.0", "Error"),
+                entryWithUaAndResultType("ClaudeBot/1.0", "Error"),       // AI Bots
+                entryWithUaAndResultType("AhrefsBot/7.0", "Miss"),        // Other Bots
                 entryWithUaAndResultType(UA_CHROME_WINDOWS, "Hit")  // browser — not a bot group, excluded
         ));
+        Instant to = Instant.now().plusSeconds(5);
 
-        var result = dashboardService.topBots(from, Instant.now().plusSeconds(5), 10);
+        var search = dashboardService.topSearchBots(from, to, 10);
+        var other = dashboardService.topOtherBots(from, to, 10);
 
-        var googlebot = result.stream().filter(r -> "Googlebot".equals(r.name())).findFirst().orElseThrow();
-        assertEquals(2, googlebot.hit());
-        var claudeBot = result.stream().filter(r -> "ClaudeBot".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(List.of("Googlebot"), search.stream().map(r -> r.name()).toList());
+        assertEquals(2, search.getFirst().hit());
+        assertEquals(Set.of("ClaudeBot", "AhrefsBot"),
+                other.stream().map(r -> r.name()).collect(Collectors.toSet()));
+        var claudeBot = other.stream().filter(r -> "ClaudeBot".equals(r.name())).findFirst().orElseThrow();
         assertEquals(1, claudeBot.error());
-        assertTrue(result.stream().noneMatch(r -> "Chrome / Windows".equals(r.name())));
     }
 
     @Test

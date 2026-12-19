@@ -420,12 +420,21 @@ public class DashboardService {
         return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
     }
 
-    public List<NameResultTypeCount> topBots(Instant from, Instant to, int limit) {
+    public List<NameResultTypeCount> topSearchBots(Instant from, Instant to, int limit) {
+        return topBots("'" + SEARCH_BOTS_GROUP + "'", from, to, limit);
+    }
+
+    // Every known bot that is not a search engine crawler.
+    public List<NameResultTypeCount> topOtherBots(Instant from, Instant to, int limit) {
+        return topBots("'AI Bots','Other Bots'", from, to, limit);
+    }
+
+    private List<NameResultTypeCount> topBots(String uaGroupsSqlList, Instant from, Instant to, int limit) {
         String sql = "SELECT s.ua_label as name,\n" + RESULT_TYPE_SUMS + "\n" +
                 "FROM cloudfront_logs c\n" +
                 UA_GROUP_JOIN + "\n" +
                 "WHERE c.timestamp BETWEEN ? AND ?\n" +
-                "  AND s.ua_group IN (" + BOT_UA_GROUPS_SQL_LIST + ")\n" +
+                "  AND s.ua_group IN (" + uaGroupsSqlList + ")\n" +
                 "  AND c.uri_stem != '/robots.txt'\n" +
                 "GROUP BY s.ua_label\n" +
                 ResultTypeSql.ORDER_BY_TOTAL_DESC +

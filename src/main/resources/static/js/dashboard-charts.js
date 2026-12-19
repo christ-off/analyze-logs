@@ -3,7 +3,7 @@ import { buildBaseParams, detailUrl } from './utils.js';
 
 // The "user agents" bar chart shared by every page showing classified ua_names (main dashboard,
 // Human page, country-detail, asn-detail, url-detail, feed-readers, covers, and bot-analysis'
-// "Most Active Bots"): a horizontal stacked bar over the page's own endpoint, rendered into
+// "Top ... Bots" charts): a horizontal stacked bar over the page's own endpoint, rendered into
 // `canvasId`, with every row linking to /ua-detail. (Tables of raw user_agent strings instead
 // link to /ua-requests — see uaRequestsUrl.)
 export function loadUaChart(canvasId, endpoint) {
