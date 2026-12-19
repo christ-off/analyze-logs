@@ -154,6 +154,12 @@ class ApiController {
         return dashboardService.topSearchBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
+    @GetMapping("/top-ai-bots")
+    public List<NameResultTypeCount> topAiBots(@RequestParam String from, @RequestParam String to) {
+        var range = DateRange.fromParams(from, to);
+        return dashboardService.topAiBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
+    }
+
     @GetMapping("/top-other-bots")
     public List<NameResultTypeCount> topOtherBots(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);

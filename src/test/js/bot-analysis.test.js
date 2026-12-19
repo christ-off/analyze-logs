@@ -249,7 +249,8 @@ describe('initRobotsRefresh', () => {
 describe('loadAllCharts (top bots charts)', () => {
     it.each([
         ['top-search-bots?', 'chartTopSearchBots', 'Googlebot'],
-        ['top-other-bots?', 'chartTopOtherBots', 'ClaudeBot'],
+        ['top-ai-bots?', 'chartTopAiBots', 'ClaudeBot'],
+        ['top-other-bots?', 'chartTopOtherBots', 'AhrefsBot'],
     ])('renders %s into %s with bars linking to /ua-detail', async (prefix, expectedCanvas, name) => {
         document.body.innerHTML = BOTS_HTML;
         vi.clearAllMocks();

@@ -1278,7 +1278,7 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void topSearchAndOtherBots_splitKnownBotsByGroup() {
+    void topSearchAiAndOtherBots_splitKnownBotsByGroup() {
         Instant from = Instant.now();
         repository.saveEntries("logs/top-bots-test.gz", List.of(
                 entryWithUaAndResultType(UA_GOOGLEBOT, "Hit"),
@@ -1290,14 +1290,14 @@ class DashboardServiceIntegrationTest {
         Instant to = Instant.now().plusSeconds(5);
 
         var search = dashboardService.topSearchBots(from, to, 10);
+        var ai = dashboardService.topAiBots(from, to, 10);
         var other = dashboardService.topOtherBots(from, to, 10);
 
         assertEquals(List.of("Googlebot"), search.stream().map(r -> r.name()).toList());
         assertEquals(2, search.getFirst().hit());
-        assertEquals(Set.of("ClaudeBot", "AhrefsBot"),
-                other.stream().map(r -> r.name()).collect(Collectors.toSet()));
-        var claudeBot = other.stream().filter(r -> "ClaudeBot".equals(r.name())).findFirst().orElseThrow();
-        assertEquals(1, claudeBot.error());
+        assertEquals(List.of("ClaudeBot"), ai.stream().map(r -> r.name()).toList());
+        assertEquals(1, ai.getFirst().error());
+        assertEquals(List.of("AhrefsBot"), other.stream().map(r -> r.name()).toList());
     }
 
     @Test

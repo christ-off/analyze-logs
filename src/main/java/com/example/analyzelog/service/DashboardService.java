@@ -424,9 +424,12 @@ public class DashboardService {
         return topBots("'" + SEARCH_BOTS_GROUP + "'", from, to, limit);
     }
 
-    // Every known bot that is not a search engine crawler.
+    public List<NameResultTypeCount> topAiBots(Instant from, Instant to, int limit) {
+        return topBots("'AI Bots'", from, to, limit);
+    }
+
     public List<NameResultTypeCount> topOtherBots(Instant from, Instant to, int limit) {
-        return topBots("'AI Bots','Other Bots'", from, to, limit);
+        return topBots("'Other Bots'", from, to, limit);
     }
 
     private List<NameResultTypeCount> topBots(String uaGroupsSqlList, Instant from, Instant to, int limit) {

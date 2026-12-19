@@ -69,6 +69,7 @@ export function loadAllCharts() {
 
     const p = buildBaseParams({});
     loadUaChart('chartTopSearchBots', `top-search-bots?${p}`);
+    loadUaChart('chartTopAiBots', `top-ai-bots?${p}`);
     loadUaChart('chartTopOtherBots', `top-other-bots?${p}`);
     loadBrowserConfigFetches();
     loadDisobedientSection();

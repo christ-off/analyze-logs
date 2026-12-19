@@ -14,19 +14,26 @@
 
     <th:block th:replace="~{fragments/toolbar :: toolbar('/bot-analysis')}"></th:block>
 
-    <!-- Most active search engine crawlers -->
-    <div class="card mb-4">
-        <div class="card-header fw-semibold">Top Search Engine Crawlers</div>
-        <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopSearchBots"></canvas></div>
-    </div>
-
-    <!-- Most active AI and other bots -->
-    <div class="card mb-4">
-        <div class="card-header fw-semibold">
-            Top Other Bots
-            <span class="text-muted fw-normal small ms-2">AI bots, SEO tools, scanners and other known bots</span>
+    <!-- Most active bots, by user agent group -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Top Search Engine Crawlers</div>
+                <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopSearchBots"></canvas></div>
+            </div>
         </div>
-        <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopOtherBots"></canvas></div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Top AI Bots</div>
+                <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopAiBots"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Top Other Bots</div>
+                <div class="card-body" style="position:relative;height:420px"><canvas id="chartTopOtherBots"></canvas></div>
+            </div>
+        </div>
     </div>
 
     <!-- Browsers fetching config files -->
