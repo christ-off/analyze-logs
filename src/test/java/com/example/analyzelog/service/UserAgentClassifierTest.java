@@ -56,6 +56,7 @@ class UserAgentClassifierTest {
         "'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; https://openai.com/bot)', ChatGPT-User",
         // Search bots
         "'Mozilla/5.0 (compatible; ibou-search/2.0; https://ibou.com/crawlers.html)', ibou-search",
+        "'WoxaSearch/1.0 ( https://woxa.com/bot)', WoxaSearch",
         "'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amazonbot/0.1; https://developer.amazon.com/support/amazonbot) Chrome/119.0.6045.214 Safari/537.36', Amazonbot",
         "'Mozilla/5.0 (compatible; Applebot/0.1; http://www.apple.com/go/applebot)', Applebot",
         "'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', Googlebot",

@@ -50,5 +50,6 @@
     <include file="db/changelog/changes/043-static-ua-add-sharkey.xml"/>
     <include file="db/changelog/changes/044-static-ua-add-piefed.xml"/>
     <include file="db/changelog/changes/045-cloudfront-logs-asn-index.xml"/>
+    <include file="db/changelog/changes/046-static-ua-add-woxasearch.xml"/>
 
 </databaseChangeLog>
