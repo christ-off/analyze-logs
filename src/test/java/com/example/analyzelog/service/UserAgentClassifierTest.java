@@ -100,6 +100,8 @@ class UserAgentClassifierTest {
         "'Catodon (like Discordbot)', Fediverse",
         "'Sharkey (like Discordbot)', Fediverse",
         "'PieFed/1.9.3; https://hell.cloud', Fediverse",
+        "'welley/1.0', Fediverse",
+        "'welley/1.0 bot', Fediverse",
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
         "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
         "'SummalyBot/5.2.5', Fediverse",
