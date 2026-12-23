@@ -1752,6 +1752,21 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
+    void humanTopUserAgentsByResultType_excludesFediverseLinkPreviewFetches() {
+        Instant base = Instant.now().plus(210, ChronoUnit.DAYS);
+        repository.saveEntries("logs/human-fedi-test.gz", List.of(
+                entryAt(base, "2.2.2.2", UA_FEDI_MASTODON, "/@user/101/"),
+                entryAt(base.plusSeconds(1), "2.2.2.2", UA_FEDI_MASTODON, SVG_HUMAN_BADGE)
+        ));
+
+        var result = dashboardService.humanTopUserAgentsByResultType(
+                base.minusSeconds(10), base.plus(2, ChronoUnit.HOURS), 10);
+
+        assertTrue(result.stream().noneMatch(r -> "Fediverse".equals(r.name())),
+                "Fediverse fetches are server behaviour, not human visits");
+    }
+
+    @Test
     void humanTopUserAgentsByResultType_countsPageRequestCorroboratedBySvgWithinOneHour() {
         Instant base = Instant.now().plus(200, ChronoUnit.DAYS);
         repository.saveEntries("logs/human-window-test.gz", List.of(

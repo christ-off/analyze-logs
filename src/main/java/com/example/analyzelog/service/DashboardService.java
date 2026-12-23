@@ -198,12 +198,14 @@ public class DashboardService {
     // the same (client_ip, user_agent) for any evidence svg above, within +/-1h — the Human
     // page's definition of a genuine human page-view. Restricting to a 1h window (rather than "ever", as
     // trafficCategories()/categoryCaseExpr do) rules out a bot that later replays a human IP/UA pair long
-    // after the human visit ended. Both the page and the evidence svg must be served (Hit/Miss), same as
+    // after the human visit ended. Fediverse clients are excluded: they fetch pages that users share
+    // (link previews), which is server behaviour, not a human visit. Both the page and the evidence svg must be served (Hit/Miss), same as
     // the pair classification in categoryCaseExpr.
     private static final String HUMAN_PAGE_FILTER =
             "uri_stem LIKE '%/'\n" +
             SQL_AND_INDENT + RESULT_TYPE_HIT_OR_MISS + "\n" +
             "  AND ua_name NOT IN (SELECT ua_label FROM static_ua WHERE ua_group IN (" + BOT_UA_GROUPS_SQL_LIST + "))\n" +
+            "  AND ua_name <> '" + FEDIVERSE_LABEL + "'\n" +
             "  " + withinOneHourExistsClause("m1", humanEvidencePredicate("m1.uri_stem"));
     private static final String HUMAN_EVIDENCE_SVG_PREDICATE = humanEvidencePredicate("uri_stem");
     // Any pair (client_ip, user_agent) requesting one of these is classified as the 'Feeds' category.
