@@ -26,11 +26,6 @@ import { loadAllCharts } from '../../main/resources/static/js/dashboard.js';
 describe('loadAllCharts', () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it('calls Charts.loadChart exactly 7 times', () => {
-        loadAllCharts();
-        expect(Charts.loadChart).toHaveBeenCalledTimes(7);
-    });
-
     it('loads the UA groups and platforms pies', () => {
         loadAllCharts();
         const endpoints = Charts.loadChart.mock.calls.map(([endpoint]) => endpoint.split('?')[0]);

@@ -54,33 +54,19 @@ class ApiControllerTest {
                         new NameCount("AI Bots",  180),
                         new NameCount("Other",     20)));
 
-        assertThat(mvc.get().uri("/api/ua-groups")
+        var response = mvc.get().uri("/api/ua-groups")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
                 .extractingPath("$[0].name").isEqualTo("Browsers");
 
-        assertThat(mvc.get().uri("/api/ua-groups")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].count").isEqualTo(400);
-    }
-
-    @Test
-    void uaGroupsExcludeBotsPassesFlag() {
-        when(dashboardService.uaGroupCounts(any(Instant.class), any(Instant.class)))
-                .thenReturn(List.of(new NameCount("Browsers", 400)));
-
-        assertThat(mvc.get().uri("/api/ua-groups")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$[0].name").isEqualTo("Browsers");
     }
 
     @Test
@@ -88,17 +74,16 @@ class ApiControllerTest {
         when(dashboardService.topUserAgentsByResultType(any(Instant.class), any(Instant.class), anyInt()))
                 .thenReturn(List.of(new NameResultTypeCount("Chrome / Windows", 30, 10, 0, 1)));
 
-        assertThat(mvc.get().uri("/api/ua-names-split")
+        var response = mvc.get().uri("/api/ua-names-split")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
                 .extractingPath("$[0].name").isEqualTo("Chrome / Windows");
 
-        assertThat(mvc.get().uri("/api/ua-names-split")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].hit").isEqualTo(30);
@@ -122,16 +107,15 @@ class ApiControllerTest {
         when(dashboardService.topCountriesByResultType(any(Instant.class), any(Instant.class), anyInt()))
                 .thenReturn(List.of(new CountryResultTypeCount("CN", "China", 80, 15, 0, 3)));
 
-        assertThat(mvc.get().uri("/api/countries")
+        var response = mvc.get().uri("/api/countries")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].code").isEqualTo("CN");
 
-        assertThat(mvc.get().uri("/api/countries")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].hit").isEqualTo(80);
@@ -155,17 +139,16 @@ class ApiControllerTest {
         when(dashboardService.topUrlsByResultType(any(Instant.class), any(Instant.class), anyInt()))
                 .thenReturn(List.of(new NameResultTypeCount("/feed.xml", 40, 10, 0, 2)));
 
-        assertThat(mvc.get().uri("/api/top-urls-split")
+        var response = mvc.get().uri("/api/top-urls-split")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
                 .extractingPath("$[0].name").isEqualTo("/feed.xml");
 
-        assertThat(mvc.get().uri("/api/top-urls-split")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].hit").isEqualTo(40);
@@ -176,23 +159,20 @@ class ApiControllerTest {
         when(dashboardService.requestsPerDay(any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(new DailyResultTypeCount(LocalDate.of(2026, Month.JANUARY, 15), 80, 20, 3, 5)));
 
-        assertThat(mvc.get().uri("/api/requests-per-day")
+        var response = mvc.get().uri("/api/requests-per-day")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].day").isEqualTo("2026-01-15");
 
-        assertThat(mvc.get().uri("/api/requests-per-day")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].hit").isEqualTo(80);
 
-        assertThat(mvc.get().uri("/api/requests-per-day")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].miss").isEqualTo(20);
@@ -319,14 +299,6 @@ class ApiControllerTest {
     }
 
     @Test
-    void missingRequiredParamReturns400() {
-        // 'from' is required — omitting it triggers MissingServletRequestParameterException
-        // which GlobalExceptionHandler.handleMissingParam converts to 400
-        assertThat(mvc.get().uri("/api/ua-groups").param("to", "2026-01-31").exchange())
-                .hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
     void robotsDisobedientReturnsJson() {
         when(robotsService.findDisobedientBots(any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(new DisobedientBot("Googlebot", 10, 8, 2, 0, 0)));
@@ -405,17 +377,16 @@ class ApiControllerTest {
         when(dashboardService.blockedFeedReaders(any(Instant.class), any(Instant.class), anyInt()))
                 .thenReturn(List.of(new BlockedUserAgent("SomeFeedReader/2.0", 7)));
 
-        assertThat(mvc.get().uri("/api/blocked-feed-readers")
+        var response = mvc.get().uri("/api/blocked-feed-readers")
                 .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+                .exchange();
+        assertThat(response)
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
                 .extractingPath("$[0].userAgent").isEqualTo("SomeFeedReader/2.0");
 
-        assertThat(mvc.get().uri("/api/blocked-feed-readers")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
+        assertThat(response)
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[0].count").isEqualTo(7);

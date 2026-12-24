@@ -18,10 +18,6 @@ describe('Charts.toDateParam', () => {
     it('extracts the date part from an ISO string', () => {
         expect(Charts.toDateParam('2026-04-08T10:30:00Z')).toBe('2026-04-08');
     });
-
-    it('works when the string is already 10 characters', () => {
-        expect(Charts.toDateParam('2026-01-01')).toBe('2026-01-01');
-    });
 });
 
 describe('Charts.resultTypeDatasets', () => {

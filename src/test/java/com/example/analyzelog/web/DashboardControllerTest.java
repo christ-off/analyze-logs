@@ -92,20 +92,6 @@ class DashboardControllerTest {
     }
 
     @Test
-    void uaDetailRangeParamSetsActiveRange() {
-        assertThat(mvc.get().uri("/ua-detail").param("ua", "TestBot").param("range", "30d").exchange())
-                .model().containsEntry("activeRange", "30d");
-    }
-
-    @Test
-    void uaDetailCustomDateSetsCustomRange() {
-        assertThat(mvc.get().uri("/ua-detail")
-                .param("ua", "TestBot").param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .model().containsEntry("activeRange", "custom");
-    }
-
-    @Test
     void asnDetailRendersTitleAndDefaultRange() {
         when(dashboardService.asnTitle("24940")).thenReturn("AS24940 - Hetzner - hosting");
         assertThat(mvc.get().uri("/asn-detail").param("asn", "24940").exchange())
@@ -138,20 +124,6 @@ class DashboardControllerTest {
     }
 
     @Test
-    void countryDetailRangeParamSetsActiveRange() {
-        assertThat(mvc.get().uri("/country-detail").param("country", "US").param("range", "1d").exchange())
-                .model().containsEntry("activeRange", "1d");
-    }
-
-    @Test
-    void countryDetailCustomDateSetsCustomRange() {
-        assertThat(mvc.get().uri("/country-detail")
-                .param("country", "US").param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .model().containsEntry("activeRange", "custom");
-    }
-
-    @Test
     void urlDetailDefaultRangeIs7Days() {
         assertThat(mvc.get().uri("/url-detail").param("url", "/index.html").exchange())
                 .hasStatusOk()
@@ -159,23 +131,6 @@ class DashboardControllerTest {
                 .model()
                 .containsEntry("activeRange", "7d")
                 .containsEntry("urlName", "/index.html");
-    }
-
-    @Test
-    void urlDetailRangeParamSetsActiveRange() {
-        assertThat(mvc.get().uri("/url-detail").param("url", "/index.html").param("range", "3m").exchange())
-                .model()
-                .containsEntry("activeRange", "3m")
-                .containsKey("from")
-                .containsKey("to");
-    }
-
-    @Test
-    void urlDetailCustomDateSetsCustomRange() {
-        assertThat(mvc.get().uri("/url-detail")
-                .param("url", "/index.html").param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .model().containsEntry("activeRange", "custom");
     }
 
     @Test

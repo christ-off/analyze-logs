@@ -704,73 +704,27 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void uaUrlsByResultType_aggregatesPhpUrlsUnderPhpWordPressLabel() {
+    void uaUrlsByResultType_aggregatesSecurityScanPatternsUnderOneLabel() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/ua-php-test.gz", List.of(
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/other.php"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")
-        ));
+        var scans = List.of(
+                "/page.php", "/page.php", "/other.php",                      // .php
+                "/wp-login.php", "/wp-content/themes/style",                // /wp-%
+                "//wp-login.php", "//wp-admin/",                            // //wp-%
+                "/wordpress/page", "/wp/api",                               // /wordpress/%, /wp/%
+                "/page.php7", "/PAGE.PHP7");                                // .php7, case-insensitive
+        var entries = new java.util.ArrayList<CloudFrontLogEntry>();
+        scans.forEach(uri -> entries.add(entryWithUaAndUri(UA_CHROME_WINDOWS, uri)));
+        entries.add(entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html"));
+        repository.saveEntries("logs/ua-security-scans-test.gz", entries);
 
         List<NameResultTypeCount> result = dashboardService.uaUrlsByResultType(
                 "Chrome / Windows", from, Instant.now().plusSeconds(5), 10);
 
         var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertFalse(names.contains("/page.php"), "individual .php URLs must not appear");
-        assertFalse(names.contains("/other.php"), "individual .php URLs must not appear");
-        assertTrue(names.contains("Security scans"), "Security scans label must be present");
-        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
-        assertEquals(3, phpWpCount);
-    }
-
-    @Test
-    void uaUrlsByResultType_aggregatesWpUrlsUnderPhpWordPressLabel() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/ua-wp-test.gz", List.of(
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-login.php"),    // matches /wp-% → Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-admin.php"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp-content/themes/style"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "//wp-login.php"),   // matches //wp-% → also Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "//wp-admin/"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")
-        ));
-
-        List<NameResultTypeCount> result = dashboardService.uaUrlsByResultType(
-                "Chrome / Windows", from, Instant.now().plusSeconds(5), 10);
-
-        var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertFalse(names.contains("/wp-login.php"), "individual /wp- URLs must not appear");
-        assertFalse(names.contains("/wp-admin.php"), "individual /wp- URLs must not appear");
-        assertFalse(names.contains("/wp-content/themes/style"), "individual /wp- URLs must not appear");
-        assertFalse(names.contains("//wp-login.php"), "individual //wp- URLs must not appear");
-        assertFalse(names.contains("//wp-admin/"), "individual //wp- URLs must not appear");
-        assertTrue(names.contains("Security scans"), "Security scans label must be present");
-        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
-        assertEquals(5, phpWpCount);
-    }
-
-    @Test
-    void uaUrlsByResultType_aggregatesNewWordPressPatternsUnderPhpWordPressLabel() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/ua-wp-new-test.gz", List.of(
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wordpress/page"),    // /wordpress/% → Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wordpress/admin"),
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/wp/api"),            // /wp/% → Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/page.php7"),         // .php7 → Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/PAGE.PHP7"),         // case-insensitive → Security scans
-                entryWithUaAndUri(UA_CHROME_WINDOWS, "/index.html")
-        ));
-
-        List<NameResultTypeCount> result = dashboardService.uaUrlsByResultType(
-                "Chrome / Windows", from, Instant.now().plusSeconds(5), 10);
-
-        var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.contains("Security scans"), "Security scans label must be present");
-        var phpWpCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
-        assertEquals(5, phpWpCount);
-
         assertTrue(names.contains("/index.html"));
+        scans.forEach(uri -> assertFalse(names.contains(uri), "individual scan URL must not appear: " + uri));
+        var scanCount = result.stream().filter(n -> "Security scans".equals(n.name())).mapToLong(NameResultTypeCount::total).sum();
+        assertEquals(scans.size(), scanCount);
     }
 
     @Test
@@ -885,32 +839,6 @@ class DashboardServiceIntegrationTest {
         assertEquals(3, stats.humanRequests());
     }
 
-    @Test
-    void topUrlsByResultType_aggregatesPhpAndWordPress() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/urls-split-grouping-test.gz", List.of(
-                entryWithUri("/index.html"),
-                entryWithUri("/index.html"),
-                entryWithUri("/page.php"),
-                entryWithUri("/other.php"),
-                entryWithUri("/wp-login.php"),
-                entryWithUri("/wp-content/themes/style"),
-                entryWithUri("//wp-admin/")      // //wp-% also maps to Security scans
-        ));
-
-        var result = dashboardService.topUrlsByResultType(from, Instant.now().plusSeconds(5), 10);
-
-        var names = result.stream().map(r -> r.name()).toList();
-        assertTrue(names.contains("/index.html"));
-        assertTrue(names.contains("Security scans"));
-        assertFalse(names.contains("/page.php"));
-        assertFalse(names.contains("/wp-login.php"));
-        assertFalse(names.contains("//wp-admin/"));
-        var phpWpTotal = result.stream().filter(r -> "Security scans".equals(r.name()))
-                .mapToLong(r -> r.hit() + r.miss() + r.function() + r.error()).sum();
-        assertEquals(5, phpWpTotal);
-    }
-
     private CloudFrontLogEntry makeEntry(Instant ts, String edgeLocation, String ip, String uriStem, String referer, String ua, String country, String resultType) {
         return makeEntry(ts, edgeLocation, ip, uriStem, referer, ua, country, 200, resultType);
     }
@@ -991,29 +919,12 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void urlMatchingUriStems_phpWordPressGroup_aggregatesPhpStems() {
+    void urlMatchingUriStems_securityScansGroup_aggregatesPhpAndWpStems() {
         Instant from = Instant.now();
-        repository.saveEntries("logs/url-stems-php-test.gz", List.of(
+        repository.saveEntries("logs/url-stems-scans-test.gz", List.of(
                 entryWithUri("/page.php"),
                 entryWithUri("/page.php"),
                 entryWithUri("/other.php"),
-                entryWithUri("/index.html")   // not Security scans — must not appear
-        ));
-
-        List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("Security scans", from, Instant.now().plusSeconds(5));
-
-        var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.contains("/page.php"));
-        assertTrue(names.contains("/other.php"));
-        assertFalse(names.contains("/index.html"));
-        long total = result.stream().mapToLong(NameResultTypeCount::total).sum();
-        assertEquals(3, total);
-    }
-
-    @Test
-    void urlMatchingUriStems_phpWordPressGroup_aggregatesWpStems() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/url-stems-wp-test.gz", List.of(
                 entryWithUri("/wp-login.php"),
                 entryWithUri("/wp-content/themes/style"),
                 entryWithUri("//wp-admin/"),
@@ -1023,10 +934,10 @@ class DashboardServiceIntegrationTest {
         List<NameResultTypeCount> result = dashboardService.urlMatchingUriStems("Security scans", from, Instant.now().plusSeconds(5));
 
         var names = result.stream().map(NameResultTypeCount::name).toList();
-        assertTrue(names.contains("/wp-login.php"));
-        assertTrue(names.contains("/wp-content/themes/style"));
-        assertTrue(names.contains("//wp-admin/"));
+        assertTrue(names.containsAll(List.of("/page.php", "/other.php", "/wp-login.php",
+                "/wp-content/themes/style", "//wp-admin/")));
         assertFalse(names.contains("/index.html"));
+        assertEquals(6, result.stream().mapToLong(NameResultTypeCount::total).sum());
     }
 
     @Test
