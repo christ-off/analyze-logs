@@ -13,7 +13,6 @@ import com.example.analyzelog.model.CoverUserAgent;
 import com.example.analyzelog.model.DailyNameCount;
 import com.example.analyzelog.model.DailyResultTypeCount;
 import com.example.analyzelog.model.HumanTrafficStats;
-import com.example.analyzelog.model.IdentityShift;
 import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.model.NameHumanTrafficStats;
 import com.example.analyzelog.model.NameResultTypeCount;
@@ -32,7 +31,6 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -160,7 +158,7 @@ public class DashboardService {
             "'/.well-known/security.txt'," +
             "'/llms.txt','/ai.txt'";
     // Every ua_group considered a known bot — reused wherever "not a bot" or "known-bot identity" matters
-    // (identityShiftingIps, the Human page's bot exclusion).
+    // (the Human page's bot exclusion).
     private static final String SEARCH_BOTS_GROUP = "Search Bots";
     static final String BOT_UA_GROUPS_SQL_LIST = "'AI Bots','" + SEARCH_BOTS_GROUP + "','Other Bots'";
     // Every Fediverse client shares this one label (changeset 034), so cloudfront_logs.ua_name
@@ -266,7 +264,6 @@ public class DashboardService {
             ORDER BY day
             """;
     private final JdbcTemplate jdbc;
-    private final EdgeLocationResolver edgeLocationResolver;
     private final ReloadableRefererService refererService;
     private final Map<String, List<String>> groupPatterns;
     private final Map<String, List<String>> groupExcludes;
@@ -277,13 +274,12 @@ public class DashboardService {
     private final List<String> selfExclusionPatterns;
     private final String selfExclusionClause;
 
-    public DashboardService(JdbcTemplate jdbc, EdgeLocationResolver edgeLocationResolver,
+    public DashboardService(JdbcTemplate jdbc,
                             UriStemFilterProperties uriStemFilterProperties,
                             RefererFilterProperties refererFilterProperties,
                             ReloadableRefererService refererService,
                             UriStemGroupProperties uriStemGroupProperties) {
         this.jdbc = jdbc;
-        this.edgeLocationResolver = edgeLocationResolver;
         List<String> excludedExtensions = uriStemFilterProperties.excludedExtensions();
         List<String> selfReferers = refererFilterProperties.selfReferers();
         this.refererService = refererService;
@@ -711,20 +707,6 @@ public class DashboardService {
         args.add(limit);
 
         return jdbc.query(sql, NAME_RESULT_TYPE_COUNT_MAPPER, args.toArray());
-    }
-
-    public List<NameCount> topEdgeLocations(Instant from, Instant to, int limit) {
-        return jdbc.query("""
-                SELECT edge_location_iata as iata, COUNT(*) as count
-                FROM cloudfront_logs
-                WHERE timestamp BETWEEN ? AND ?
-                  AND edge_location_iata IS NOT NULL
-                GROUP BY edge_location_iata
-                ORDER BY count DESC
-                LIMIT ?
-                """,
-                (rs, _) -> new NameCount(edgeLocationResolver.resolveDisplay(rs.getString("iata")), rs.getLong(COUNT_FIELD)),
-                TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), limit);
     }
 
     public List<NameCount> platformCounts(Instant from, Instant to) {
@@ -1166,127 +1148,6 @@ public class DashboardService {
                 + LIMIT_PARAM,
                 SITE_CONFIG_FETCHER_MAPPER,
                 TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), limit);
-    }
-
-    private record IpSeen(String ip, Instant firstSeen, Instant lastSeen) {}
-
-    private static String placeholders(int n) {
-        return String.join(",", Collections.nCopies(n, "?"));
-    }
-
-    // IPs that presented more than one distinct known-bot identity (ua_name in a bot ua_group)
-    // within the range — real crawlers each operate from their own infrastructure and never
-    // share an IP, so one IP claiming several of them is UA-spoofed scraping ("face dancing").
-    public List<IdentityShift> identityShiftingIps(Instant from, Instant to, int ipLimit, int uaLimit, int urlLimit) {
-        List<IpSeen> ips = jdbc.query("""
-                SELECT c.client_ip AS ip, MIN(c.timestamp) AS first_seen, MAX(c.timestamp) AS last_seen
-                FROM cloudfront_logs c
-                %1$s
-                WHERE c.timestamp BETWEEN ? AND ?
-                  AND s.ua_group IN (%2$s)
-                GROUP BY c.client_ip
-                HAVING COUNT(DISTINCT c.ua_name) > 1
-                ORDER BY last_seen DESC
-                LIMIT ?
-                """.formatted(UA_GROUP_JOIN, BOT_UA_GROUPS_SQL_LIST),
-                (rs, _) -> new IpSeen(rs.getString("ip"),
-                        Instant.parse(rs.getString("first_seen")), Instant.parse(rs.getString("last_seen"))),
-                TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to), ipLimit);
-        if (ips.isEmpty()) return List.of();
-
-        List<String> ipValues = ips.stream().map(IpSeen::ip).toList();
-        String inClause = placeholders(ipValues.size());
-
-        Map<String, List<NameCount>> userAgentsByIp = new LinkedHashMap<>();
-        var uaArgs = new ArrayList<>();
-        uaArgs.add(TimestampFormat.sqlValue(from));
-        uaArgs.add(TimestampFormat.sqlValue(to));
-        uaArgs.addAll(ipValues);
-        uaArgs.add(uaLimit);
-        jdbc.query("""
-                SELECT client_ip, name, count FROM (
-                    SELECT client_ip, user_agent AS name, COUNT(*) AS count,
-                           ROW_NUMBER() OVER (PARTITION BY client_ip ORDER BY COUNT(*) DESC) AS rn
-                    FROM cloudfront_logs
-                    WHERE timestamp BETWEEN ? AND ? AND client_ip IN (%s)
-                    GROUP BY client_ip, user_agent
-                )
-                WHERE rn <= ?
-                ORDER BY client_ip, count DESC
-                """.formatted(inClause),
-                (RowCallbackHandler) (rs ->
-                        userAgentsByIp.computeIfAbsent(rs.getString(COL_CLIENT_IP), _ -> new ArrayList<>())
-                                .add(new NameCount(rs.getString("name"), rs.getLong(COUNT_FIELD)))),
-                uaArgs.toArray());
-
-        record UrlAgg(String ip, String name, long hit, long miss, long function, long error) {}
-        List<UrlAgg> urlAggs = new ArrayList<>();
-        var urlArgs = new ArrayList<>();
-        urlArgs.add(TimestampFormat.sqlValue(from));
-        urlArgs.add(TimestampFormat.sqlValue(to));
-        urlArgs.addAll(ipValues);
-        urlArgs.add(urlLimit);
-        jdbc.query("""
-                SELECT client_ip, name, hit, miss, function, error FROM (
-                    SELECT *,
-                        ROW_NUMBER() OVER (PARTITION BY client_ip ORDER BY (hit + miss + function + error) DESC) AS rn
-                    FROM (
-                        SELECT client_ip, uri_stem AS name,
-                            %s
-                        FROM cloudfront_logs
-                        WHERE timestamp BETWEEN ? AND ? AND client_ip IN (%s)
-                        GROUP BY client_ip, uri_stem
-                    )
-                )
-                WHERE rn <= ?
-                ORDER BY client_ip, (hit + miss + function + error) DESC
-                """.formatted(RESULT_TYPE_SUMS, inClause),
-                (RowCallbackHandler) (rs ->
-                        urlAggs.add(new UrlAgg(rs.getString(COL_CLIENT_IP), rs.getString("name"),
-                                rs.getLong("hit"), rs.getLong("miss"), rs.getLong(FIELD_FUNCTION), rs.getLong(FIELD_ERROR)))),
-                urlArgs.toArray());
-        if (urlAggs.isEmpty()) {
-            return ips.stream()
-                    .map(ip -> new IdentityShift(ip.ip(), ip.firstSeen(), ip.lastSeen(),
-                            userAgentsByIp.getOrDefault(ip.ip(), List.of()), List.of()))
-                    .toList();
-        }
-
-        // Which of the IP's user agents fetched each of the (ip, url) pairs just selected above —
-        // scoped to that exact pair list so a prolific IP's thousands of other URLs aren't scanned.
-        Map<String, Map<String, List<String>>> userAgentsByIpUrl = new LinkedHashMap<>();
-        var pairArgs = new ArrayList<>();
-        pairArgs.add(TimestampFormat.sqlValue(from));
-        pairArgs.add(TimestampFormat.sqlValue(to));
-        for (UrlAgg u : urlAggs) {
-            pairArgs.add(u.ip());
-            pairArgs.add(u.name());
-        }
-        String pairPlaceholders = urlAggs.stream().map(_ -> "(?,?)").collect(Collectors.joining(","));
-        jdbc.query("""
-                SELECT DISTINCT client_ip, uri_stem, user_agent
-                FROM cloudfront_logs
-                WHERE timestamp BETWEEN ? AND ?
-                  AND (client_ip, uri_stem) IN (VALUES %s)
-                """.formatted(pairPlaceholders),
-                (RowCallbackHandler) (rs ->
-                        userAgentsByIpUrl.computeIfAbsent(rs.getString(COL_CLIENT_IP), _ -> new LinkedHashMap<>())
-                                .computeIfAbsent(rs.getString(COL_URI_STEM), _ -> new ArrayList<>())
-                                .add(rs.getString(COL_USER_AGENT))),
-                pairArgs.toArray());
-
-        Map<String, List<IdentityShift.IdentityShiftUrl>> urlsByIp = new LinkedHashMap<>();
-        for (UrlAgg u : urlAggs) {
-            List<String> uas = userAgentsByIpUrl.getOrDefault(u.ip(), Map.of()).getOrDefault(u.name(), List.of());
-            urlsByIp.computeIfAbsent(u.ip(), _ -> new ArrayList<>())
-                    .add(new IdentityShift.IdentityShiftUrl(u.name(), u.hit(), u.miss(), u.function(), u.error(), uas));
-        }
-
-        return ips.stream()
-                .map(ip -> new IdentityShift(ip.ip(), ip.firstSeen(), ip.lastSeen(),
-                        userAgentsByIp.getOrDefault(ip.ip(), List.of()),
-                        urlsByIp.getOrDefault(ip.ip(), List.of())))
-                .toList();
     }
 
     // Link-preview crawler UA substrings, classifier ua_names and click-through referer domains for each

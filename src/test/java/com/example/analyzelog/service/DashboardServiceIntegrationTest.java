@@ -30,7 +30,6 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -543,38 +542,6 @@ class DashboardServiceIntegrationTest {
         var us = result.stream().filter(r -> "US".equals(r.code())).findFirst().orElseThrow();
         assertEquals("United States", us.name());
         assertEquals(1, us.miss());
-    }
-
-    @Test
-    void topEdgeLocations_resolvesToHumanReadable() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-test.gz", List.of(
-                entry("SFO53-P7"),
-                entry("SFO53-P7"),
-                entry("CDG55-P2")
-        ));
-
-        var result = dashboardService.topEdgeLocations(from, Instant.now().plusSeconds(5), 10);
-
-        assertFalse(result.isEmpty());
-        var top = result.getFirst();
-        assertEquals("San Francisco, United States", top.name());
-        assertEquals(2, top.count());
-    }
-
-    @Test
-    void topEdgeLocations_secondEntryIsResolved() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/edge-test-2.gz", List.of(
-                entry("CDG55-P2"),
-                entry("LHR5-P1")
-        ));
-
-        var result = dashboardService.topEdgeLocations(from, Instant.now().plusSeconds(5), 10);
-
-        var names = result.stream().map(NameCount::name).toList();
-        assertTrue(names.stream().anyMatch(n -> n.contains("Paris")));
-        assertTrue(names.stream().anyMatch(n -> n.contains("London")));
     }
 
     @Test
@@ -2022,46 +1989,6 @@ class DashboardServiceIntegrationTest {
         ));
 
         var result = dashboardService.unknownUaRequests(base.minusSeconds(10), base.plus(2, ChronoUnit.HOURS), 10);
-
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    void identityShiftingIps_findsIpsClaimingMultipleBotIdentities() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/identity-shift-test.gz", List.of(
-                makeEntry(Instant.now(), "SFO53-P7", "9.9.9.9", "/feed.xml",  null, UA_GOOGLEBOT, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "9.9.9.9", "/hero.webp", null, UA_CLAUDEBOT, "US", "FunctionGeneratedResponse"),
-                // single bot identity — must not appear
-                makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", null, UA_GOOGLEBOT, "US", "Hit")
-        ));
-
-        var result = dashboardService.identityShiftingIps(from, Instant.now().plusSeconds(5), 10, 10, 10);
-
-        assertEquals(1, result.size());
-        var shift = result.getFirst();
-        assertEquals("9.9.9.9", shift.ip());
-        assertEquals(2, shift.userAgents().size());
-        assertTrue(shift.userAgents().stream().anyMatch(u -> UA_GOOGLEBOT.equals(u.name())));
-        assertTrue(shift.userAgents().stream().anyMatch(u -> UA_CLAUDEBOT.equals(u.name())));
-        var hero = shift.urls().stream().filter(u -> "/hero.webp".equals(u.name())).findFirst().orElseThrow();
-        assertEquals(1, hero.function());
-        assertEquals(List.of(UA_CLAUDEBOT), hero.userAgents());
-
-        var feed = shift.urls().stream().filter(u -> "/feed.xml".equals(u.name())).findFirst().orElseThrow();
-        assertEquals(1, feed.hit());
-        assertEquals(List.of(UA_GOOGLEBOT), feed.userAgents());
-    }
-
-    @Test
-    void identityShiftingIps_ignoresIpsWithOnlyOneBotIdentity() {
-        Instant from = Instant.now();
-        repository.saveEntries("logs/identity-shift-single-test.gz", List.of(
-                makeEntry(Instant.now(), "SFO53-P7", "5.5.5.5", "/",      null, UA_GOOGLEBOT, "US", "Hit"),
-                makeEntry(Instant.now(), "SFO53-P7", "5.5.5.5", "/about", null, UA_GOOGLEBOT, "US", "Hit")
-        ));
-
-        var result = dashboardService.identityShiftingIps(from, Instant.now().plusSeconds(5), 10, 10, 10);
 
         assertTrue(result.isEmpty());
     }

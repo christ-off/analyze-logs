@@ -8,7 +8,6 @@ import com.example.analyzelog.model.DailyResultTypeCount;
 import com.example.analyzelog.model.CountryStats;
 import com.example.analyzelog.model.DateRange;
 import com.example.analyzelog.model.DisobedientBot;
-import com.example.analyzelog.model.IdentityShift;
 import com.example.analyzelog.model.NameCount;
 import com.example.analyzelog.model.NameResultTypeCount;
 import com.example.analyzelog.model.ObedientBot;
@@ -130,12 +129,6 @@ class ApiController {
         return dashboardService.unknownUaRequests(range.from(), range.to(), appProperties.topDetailLimit());
     }
 
-    @GetMapping("/edge-locations")
-    public List<NameCount> edgeLocations(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
-        return dashboardService.topEdgeLocations(range.from(), range.to(), appProperties.topLimit());
-    }
-
     @GetMapping("/platforms")
     public List<NameCount> platforms(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);
@@ -200,13 +193,6 @@ class ApiController {
     public List<RobotsTxtSkippingBot> robotsSkipped(@RequestParam String from, @RequestParam String to) {
         var range = DateRange.fromParams(from, to);
         return robotsService.findBotsSkippingRobotsTxt(range.from(), range.to());
-    }
-
-    @GetMapping("/identity-shifts")
-    public List<IdentityShift> identityShifts(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
-        return dashboardService.identityShiftingIps(range.from(), range.to(),
-                appProperties.topDetailLimit(), appProperties.topDetailLimit(), appProperties.topUrlsLimit());
     }
 
     @GetMapping("/social-networks")

@@ -213,20 +213,6 @@ class ApiControllerTest {
     }
 
     @Test
-    void edgeLocationsReturnsJson() {
-        when(dashboardService.topEdgeLocations(any(Instant.class), any(Instant.class), anyInt()))
-                .thenReturn(List.of(new NameCount("Paris (CDG)", 120)));
-
-        assertThat(mvc.get().uri("/api/edge-locations")
-                .param("from", "2026-01-01").param("to", "2026-01-31")
-                .exchange())
-                .hasStatusOk()
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
-                .bodyJson()
-                .extractingPath("$[0].name").isEqualTo("Paris (CDG)");
-    }
-
-    @Test
     void referersReturnsJson() {
         when(dashboardService.topReferers(any(Instant.class), any(Instant.class), anyInt()))
                 .thenReturn(List.of(new NameCount("https://example.com", 55)));
