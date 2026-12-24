@@ -7,6 +7,4 @@ package com.example.analyzelog.repository;
 public interface LogEntryEnricher {
 
     String uaName(String userAgent);
-
-    String edgeLocationIata(String edgeLocation);
 }

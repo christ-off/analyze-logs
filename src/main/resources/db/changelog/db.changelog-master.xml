@@ -54,5 +54,6 @@
     <include file="db/changelog/changes/047-static-ua-add-welley.xml"/>
     <include file="db/changelog/changes/048-static-ua-add-kult.xml"/>
     <include file="db/changelog/changes/049-static-ua-add-bonfire.xml"/>
+    <include file="db/changelog/changes/050-drop-edge-location-iata.xml"/>
 
 </databaseChangeLog>

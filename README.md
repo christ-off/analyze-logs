@@ -303,7 +303,6 @@ cloudfront_logs (
     content_type              TEXT,
     country                   TEXT,            -- ISO 3166-1 alpha-2
     ua_name                   TEXT,            -- classified user-agent label
-    edge_location_iata        TEXT,            -- IATA code from edge_location
     asn                       TEXT             -- empty for logs before 2026-11-11 22:00 UTC
 )
 

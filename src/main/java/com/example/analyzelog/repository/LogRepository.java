@@ -39,8 +39,8 @@ public class LogRepository {
                         uri_stem, status, referer, user_agent,
                         edge_result_type, edge_response_result_type,
                         edge_detailed_result_type, content_type, country,
-                        ua_name, edge_location_iata, asn
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        ua_name, asn
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """,
                     entries.stream()
                             .map(e -> new Object[]{
@@ -58,7 +58,6 @@ public class LogRepository {
                                     e.contentType(),
                                     e.country(),
                                     enricher.uaName(e.userAgent()),
-                                    enricher.edgeLocationIata(e.edgeLocation()),
                                     e.asn()})
                             .toList());
         }
