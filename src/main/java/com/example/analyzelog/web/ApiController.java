@@ -21,7 +21,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -46,164 +45,137 @@ class ApiController {
     }
 
     @GetMapping("/ua-groups")
-    public List<NameCount> uaGroups(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameCount> uaGroups(DateRange range) {
         return dashboardService.uaGroupCounts(range.from(), range.to());
     }
 
     @GetMapping("/ua-names-split")
-    public List<NameResultTypeCount> uaNames(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> uaNames(DateRange range) {
         return dashboardService.topUserAgentsByResultType(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/asns")
-    public List<AsnResultTypeCount> asns(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<AsnResultTypeCount> asns(DateRange range) {
         return dashboardService.topAsnsByResultType(range.from(), range.to());
     }
 
     @GetMapping("/countries")
-    public List<CountryResultTypeCount> countries(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<CountryResultTypeCount> countries(DateRange range) {
         return dashboardService.topCountriesByResultType(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/country-stats")
-    public List<CountryStats> countryStats(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<CountryStats> countryStats(DateRange range) {
         return dashboardService.countryStats(range.from(), range.to());
     }
 
     @GetMapping("/top-urls-split")
-    public List<NameResultTypeCount> topUrlsSplit(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> topUrlsSplit(DateRange range) {
         return dashboardService.topUrlsByResultType(range.from(), range.to(), appProperties.topUrlsLimit());
     }
 
     @GetMapping("/requests-per-day")
-    public List<DailyResultTypeCount> requestsPerDay(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<DailyResultTypeCount> requestsPerDay(DateRange range) {
         return dashboardService.requestsPerDay(range.from(), range.to());
     }
 
     @GetMapping("/human-ua-names-split")
-    public List<NameResultTypeCount> humanUaNames(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> humanUaNames(DateRange range) {
         return dashboardService.humanTopUserAgentsByResultType(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/human-countries")
-    public List<CountryResultTypeCount> humanCountries(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<CountryResultTypeCount> humanCountries(DateRange range) {
         return dashboardService.humanTopCountriesByResultType(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/human-top-urls-split")
-    public List<NameResultTypeCount> humanTopUrls(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> humanTopUrls(DateRange range) {
         return dashboardService.humanTopUrlsByResultType(range.from(), range.to(), appProperties.topUrlsLimit());
     }
 
     @GetMapping("/human-referers")
-    public List<NameCount> humanReferers(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameCount> humanReferers(DateRange range) {
         return dashboardService.humanTopReferers(range.from(), range.to(), appProperties.topReferersLimit());
     }
 
     @GetMapping("/human-requests-per-day")
-    public List<DailyResultTypeCount> humanRequestsPerDay(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<DailyResultTypeCount> humanRequestsPerDay(DateRange range) {
         return dashboardService.humanRequestsPerDay(range.from(), range.to());
     }
 
     @GetMapping("/human-count")
-    public long humanCount(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public long humanCount(DateRange range) {
         return dashboardService.humanCount(range.from(), range.to());
     }
 
     @GetMapping("/human-unknown-uas")
-    public List<UnknownUaRequest> humanUnknownUas(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<UnknownUaRequest> humanUnknownUas(DateRange range) {
         return dashboardService.unknownUaRequests(range.from(), range.to(), appProperties.topDetailLimit());
     }
 
     @GetMapping("/platforms")
-    public List<NameCount> platforms(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameCount> platforms(DateRange range) {
         return dashboardService.platformCounts(range.from(), range.to());
     }
 
     @GetMapping("/referers")
-    public List<NameCount> referers(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameCount> referers(DateRange range) {
         return dashboardService.topReferers(range.from(), range.to(), appProperties.topReferersLimit());
     }
 
     @GetMapping("/top-search-bots")
-    public List<NameResultTypeCount> topSearchBots(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> topSearchBots(DateRange range) {
         return dashboardService.topSearchBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/top-ai-bots")
-    public List<NameResultTypeCount> topAiBots(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> topAiBots(DateRange range) {
         return dashboardService.topAiBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/top-other-bots")
-    public List<NameResultTypeCount> topOtherBots(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<NameResultTypeCount> topOtherBots(DateRange range) {
         return dashboardService.topOtherBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);
     }
 
     @GetMapping("/browser-config")
-    public List<SiteConfigFetcher> browserConfig(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<SiteConfigFetcher> browserConfig(DateRange range) {
         return dashboardService.browserConfigFetches(range.from(), range.to(), appProperties.topLimit());
     }
 
     @GetMapping("/blocked-feed-readers")
-    public List<BlockedUserAgent> blockedFeedReaders(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<BlockedUserAgent> blockedFeedReaders(DateRange range) {
         return dashboardService.blockedFeedReaders(range.from(), range.to(), appProperties.topDetailLimit());
     }
 
     @GetMapping("/blocked-fediverse")
-    public List<BlockedUserAgent> blockedFediverse(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<BlockedUserAgent> blockedFediverse(DateRange range) {
         return dashboardService.blockedFediverseApps(range.from(), range.to(), appProperties.topDetailLimit());
     }
 
     @GetMapping("/robots-disobedient")
-    public List<DisobedientBot> robotsDisobedient(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<DisobedientBot> robotsDisobedient(DateRange range) {
         return robotsService.findDisobedientBots(range.from(), range.to());
     }
 
     @GetMapping("/robots-obedient")
-    public List<ObedientBot> robotsObedient(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<ObedientBot> robotsObedient(DateRange range) {
         return robotsService.findObedientBots(range.from(), range.to());
     }
 
     @GetMapping("/robots-skipped")
-    public List<RobotsTxtSkippingBot> robotsSkipped(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public List<RobotsTxtSkippingBot> robotsSkipped(DateRange range) {
         return robotsService.findBotsSkippingRobotsTxt(range.from(), range.to());
     }
 
     @GetMapping("/social-networks")
-    public Map<String, List<SocialNetworkRequest>> socialNetworks(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public Map<String, List<SocialNetworkRequest>> socialNetworks(DateRange range) {
         return dashboardService.socialNetworkRequests(range.from(), range.to(), appProperties.topUrlsLimit());
     }
 
     @GetMapping("/social-networks/result-types")
-    public Map<String, NameResultTypeCount> socialNetworkResultTypes(@RequestParam String from, @RequestParam String to) {
-        var range = DateRange.fromParams(from, to);
+    public Map<String, NameResultTypeCount> socialNetworkResultTypes(DateRange range) {
         return dashboardService.socialNetworkResultTypes(range.from(), range.to());
     }
 

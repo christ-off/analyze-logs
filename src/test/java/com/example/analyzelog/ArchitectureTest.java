@@ -34,7 +34,7 @@ class ArchitectureTest {
                                 .classesShouldNotMatch(".*Impl")
                                 .enumConstantsShouldFollowConventions()
                                 .constantsShouldFollowConventions(List.of("serialVersionUID", "log"))
-                                .booleanMethodsShouldStartWith()
+                                .booleanMethodsShouldStartWith(List.of("is", "has", "can", "should", "supports"))
                                 .interfacesShouldNotHavePrefixI()))
                 .logging(logging -> logging
                         .loggersShouldFollowConventions(Logger.class, "log", List.of(JavaModifier.PRIVATE, JavaModifier.FINAL)))
