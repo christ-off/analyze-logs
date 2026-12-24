@@ -53,5 +53,6 @@
     <include file="db/changelog/changes/046-static-ua-add-woxasearch.xml"/>
     <include file="db/changelog/changes/047-static-ua-add-welley.xml"/>
     <include file="db/changelog/changes/048-static-ua-add-kult.xml"/>
+    <include file="db/changelog/changes/049-static-ua-add-bonfire.xml"/>
 
 </databaseChangeLog>
