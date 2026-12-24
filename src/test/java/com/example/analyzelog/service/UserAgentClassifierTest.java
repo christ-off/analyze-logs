@@ -102,6 +102,7 @@ class UserAgentClassifierTest {
         "'PieFed/1.9.3; https://hell.cloud', Fediverse",
         "'welley/1.0', Fediverse",
         "'welley/1.0 bot', Fediverse",
+        "'Kult 0.1.0-alpha.94.151-gc0abc0e6; https://skinheads.social <admin@skinheads.social>', Fediverse",
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
         "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
         "'SummalyBot/5.2.5', Fediverse",
