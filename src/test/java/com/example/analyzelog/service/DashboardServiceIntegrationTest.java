@@ -167,6 +167,22 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
+    void topUrlsByResultType_groupsSecurityTxtButNotLegitimateWellKnown() {
+        Instant from = Instant.now().minusSeconds(5);
+        repository.saveEntries("logs/well-known-test.gz", List.of(
+                entryWithUri("/.well-known/security.txt"),
+                entryWithUri("/.well-known/acme-challenge/x.php"),
+                entryWithUri("/.well-known/webfinger")
+        ));
+
+        var result = dashboardService.topUrlsByResultType(from, Instant.now().plusSeconds(5), 10);
+
+        var scans = result.stream().filter(r -> "Security scans".equals(r.name())).findFirst().orElseThrow();
+        assertEquals(2, scans.total());
+        assertTrue(result.stream().anyMatch(r -> "/.well-known/webfinger".equals(r.name())));
+    }
+
+    @Test
     void topUrlsByResultType_excludesFediversePingPaths() {
         Instant from = Instant.now();
         // The '/' row keeps only the human hit; /index.html disappears with its only (ping) hit.
