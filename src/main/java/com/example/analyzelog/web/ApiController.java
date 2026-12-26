@@ -119,11 +119,6 @@ class ApiController {
         return dashboardService.platformCounts(range.from(), range.to());
     }
 
-    @GetMapping("/referers")
-    public List<NameCount> referers(DateRange range) {
-        return dashboardService.topReferers(range.from(), range.to(), appProperties.topReferersLimit());
-    }
-
     @GetMapping("/top-search-bots")
     public List<NameResultTypeCount> topSearchBots(DateRange range) {
         return dashboardService.topSearchBots(range.from(), range.to(), MAIN_PAGE_TOP_LIMIT);

@@ -730,24 +730,16 @@ public class DashboardService {
         return jdbc.query(sql, NAME_COUNT_MAPPER, TimestampFormat.sqlValue(from), TimestampFormat.sqlValue(to));
     }
 
-    public List<NameCount> topReferers(Instant from, Instant to, int limit) {
-        return topReferersByFilter("", List.of(), from, to, limit);
-    }
-
-    // Same referer aggregation, scoped to qualifying "Human" page requests — see HUMAN_PAGE_FILTER.
+    // Top referers (normalized per search engine / host) of qualifying "Human" page requests — see
+    // HUMAN_PAGE_FILTER. Shared by the main dashboard and the Human page.
     public List<NameCount> humanTopReferers(Instant from, Instant to, int limit) {
-        return topReferersByFilter(HUMAN_PAGE_FILTER, List.of(), from, to, limit);
-    }
-
-    private List<NameCount> topReferersByFilter(String additionalFilter, List<Object> extraArgs,
-                                                 Instant from, Instant to, int limit) {
         String sql = "SELECT referer as name, COUNT(*) as count\n" +
                 "FROM cloudfront_logs\n" +
                 "WHERE timestamp BETWEEN ? AND ?\n" +
                 "  AND referer IS NOT NULL\n" +
                 SQL_AND_INDENT + RESULT_TYPE_HIT_OR_MISS + "\n" +
                 andClause(selfExclusionClause) +
-                andClause(additionalFilter) +
+                andClause(HUMAN_PAGE_FILTER) +
                 "GROUP BY referer\n" +
                 "ORDER BY count DESC\n";
 
@@ -755,7 +747,6 @@ public class DashboardService {
         args.add(TimestampFormat.sqlValue(from));
         args.add(TimestampFormat.sqlValue(to));
         args.addAll(selfExclusionPatterns);
-        args.addAll(extraArgs);
 
         List<NameCount> raw = jdbc.query(sql, NAME_COUNT_MAPPER, args.toArray());
 

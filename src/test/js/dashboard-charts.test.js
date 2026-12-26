@@ -50,10 +50,10 @@ describe('loadCountriesChart', () => {
 describe('loadCoreCharts', () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it('hits the unprefixed endpoints by default', () => {
+    it('hits the unprefixed endpoints by default, except referers which are always human', () => {
         loadCoreCharts();
         const endpoints = Charts.loadChart.mock.calls.map(([endpoint]) => endpoint.split('?')[0]);
-        expect(endpoints).toEqual(['ua-names-split', 'countries', 'top-urls-split', 'referers', 'requests-per-day']);
+        expect(endpoints).toEqual(['ua-names-split', 'countries', 'top-urls-split', 'human-referers', 'requests-per-day']);
     });
 
     it('prefixes every endpoint when a prefix is given', () => {

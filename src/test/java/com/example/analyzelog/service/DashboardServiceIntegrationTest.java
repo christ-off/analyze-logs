@@ -1061,7 +1061,12 @@ class DashboardServiceIntegrationTest {
     }
 
     private CloudFrontLogEntry entryWithReferer(String referer) {
-        return makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/index.html", referer, "TestAgent/1.0", "US", "Hit");
+        return makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", "/", referer, UA_CHROME_WINDOWS, "US", "Hit");
+    }
+
+    // Human evidence for the (1.2.3.4, UA_CHROME_WINDOWS) pair used by entryWithReferer.
+    private CloudFrontLogEntry humanEvidenceEntry() {
+        return makeEntry(Instant.now(), "SFO53-P7", "1.2.3.4", SVG_HUMAN_BADGE, null, UA_CHROME_WINDOWS, "US", "Hit");
     }
 
     // --- requestsByUserAgent integration tests ---
@@ -1260,7 +1265,7 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void topReferers_normalizesSearchEngines() {
+    void humanTopReferers_normalizesSearchEngines() {
         Instant from = Instant.now();
         repository.saveEntries("logs/referers-search-test.gz", List.of(
                 entryWithReferer("https://www.google.com/search?q=test"),
@@ -1276,10 +1281,11 @@ class DashboardServiceIntegrationTest {
                 entryWithReferer("https://www.bing.com/search?q=test"),
                 entryWithReferer("https://fr.search.yahoo.com/search?p=test"),
                 entryWithReferer("https://search.yahoo.com/search?p=other"),
-                entryWithReferer("https://external.com/page")
+                entryWithReferer("https://external.com/page"),
+                humanEvidenceEntry()
         ));
 
-        var result = dashboardService.topReferers(from, Instant.now().plusSeconds(5), 10);
+        var result = dashboardService.humanTopReferers(from, Instant.now().plusSeconds(5), 10);
         var map = result.stream().collect(java.util.stream.Collectors.toMap(NameCount::name, NameCount::count));
 
         assertEquals(5L, map.get("Google"), "all google.* referers including schemeless and subdomains must be grouped");
@@ -1294,7 +1300,7 @@ class DashboardServiceIntegrationTest {
     }
 
     @Test
-    void topReferers_excludesSelfReferersAndNulls() {
+    void humanTopReferers_excludesSelfReferersAndNulls() {
         Instant from = Instant.now();
         repository.saveEntries("logs/referers-test.gz", List.of(
                 entryWithReferer("https://external.com/page"),
@@ -1304,10 +1310,11 @@ class DashboardServiceIntegrationTest {
                 entryWithReferer("https://post-tenebras-lire.net/some-post"),    // https self with path — excluded
                 entryWithReferer("http://post-tenebras-lire.net/some-post"),     // http self with path — excluded
                 entryWithReferer("https://post-tenebras-lire.net"),               // https self bare domain — excluded
-                entryWithReferer("post-tenebras-lire.net")                        // no-scheme self — excluded
+                entryWithReferer("post-tenebras-lire.net"),                       // no-scheme self — excluded
+                humanEvidenceEntry()
         ));
 
-        var result = dashboardService.topReferers(from, Instant.now().plusSeconds(5), 10);
+        var result = dashboardService.humanTopReferers(from, Instant.now().plusSeconds(5), 10);
 
         var names = result.stream().map(NameCount::name).toList();
         assertTrue(names.contains("external.com"), "unknown referers are grouped by hostname");

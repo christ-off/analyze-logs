@@ -31,7 +31,7 @@ test.describe('Dashboard', () => {
   test('all chart API calls succeed', async ({ page }) => {
     const endpoints = [
       'ua-groups', 'ua-names-split', 'countries',
-      'top-urls-split', 'referers', 'requests-per-day',
+      'top-urls-split', 'human-referers', 'requests-per-day',
     ];
     const promises = endpoints.map(ep =>
       page.waitForResponse(r => r.url().includes(`/api/${ep}`) && r.status() === 200)
