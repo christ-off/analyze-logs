@@ -71,8 +71,48 @@ Indexes: `user_agent`; `(client_ip, user_agent)`; `timestamp`; `ua_name`; `(asn,
 ## Related tables
 
 - `fetched_files(s3_key PK, fetched_at)`: S3 objects already ingested; `fetched_at` is an ISO-8601 UTC time.
-- `asn_info(asn PK, handle, name, country_code, category)`: ASN names and categories, loaded on demand.
+- `asn_info(asn PK, handle, name, country_code, category)`: ASN names and categories, loaded on demand (see [ASN file](#asn-file)).
 - `static_ua`, `static_referer`: classification rules; `robots_rules`: parsed `robots.txt` groups.
+
+## ASN file
+
+ASN names and categories come from a second, external file, downloaded on demand with the **Names**
+button on the ASN page (`AsnInfoService.refresh`). It is not part of the CloudFront logs.
+
+- Source: `https://raw.githubusercontent.com/quantcdn/asn-info/master/as.json` (quantcdn/as-metadata, CC0, updated daily, ~55 MB).
+- Format: a single JSON array, streamed one element at a time. The CSV variant is not used because it has no category.
+- Replacement: the whole `asn_info` table is deleted and refilled in one transaction. The download is parsed first, so a failed or empty download leaves the previous data untouched.
+- An element whose `asn` is not a number is skipped. Unknown keys are ignored.
+
+### Fields read from the ASN file
+
+Each array element looks like `{"asn": 1, "metadata": {"handle": "...", "description": "...", "countryCode": "US", "category": "isp", ...}, ...}`.
+
+| JSON path | Stored as (`asn_info`) | Handling |
+|---|---|---|
+| `asn` | `asn` (TEXT, PK) | Integer in the file, stored as its decimal string (no `AS` prefix) so it joins to `cloudfront_logs.asn`. **Required**: elements without a numeric `asn` are skipped. |
+| `metadata.handle` | `handle` | Registry handle, e.g. `LVLT-1`. Blank becomes NULL. |
+| `metadata.description` | `name` | Organisation name, e.g. `Level 3 Parent LLC`. Blank becomes NULL. |
+| `metadata.countryCode` | `country_code` | ISO 3166-1 alpha-2 of the registrant (not of the clients). Blank becomes NULL. |
+| `metadata.category` | `category` | Blank becomes NULL. |
+
+### `category` values
+
+Observed in the current `logs.db`: `isp`, `business`, `hosting`, `education_research`,
+`government_admin`, and NULL (no category in the file; the largest group, about 10,900 ASNs).
+Features use `isp` vs `hosting`/`business` to tell human traffic from hosted apps and bots.
+
+### `asn_info` table
+
+| Column | SQLite type | Nullable | Description |
+|---|---|---|---|
+| `asn` | TEXT, PK | no | AS number, decimal string. |
+| `handle` | TEXT | yes | Registry handle. |
+| `name` | TEXT | yes | Organisation name. |
+| `country_code` | TEXT | yes | Registrant country. |
+| `category` | TEXT | yes | See above. |
+
+An ASN seen in the logs but absent from `asn_info` (or before the names were downloaded) has no name or category.
 
 ## Retention
 
