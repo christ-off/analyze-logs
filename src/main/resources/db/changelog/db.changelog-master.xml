@@ -57,5 +57,6 @@
     <include file="db/changelog/changes/050-drop-edge-location-iata.xml"/>
     <include file="db/changelog/changes/051-static-ua-add-got.xml"/>
     <include file="db/changelog/changes/052-static-ua-add-intelx.xml"/>
+    <include file="db/changelog/changes/053-static-ua-add-seo-bots.xml"/>
 
 </databaseChangeLog>

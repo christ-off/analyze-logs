@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- SEO crawlers that were falling through to 'Unknown'. They join the other SEO crawlers
+         under 'Other Bots': the volume (a few requests a day) does not justify a group of its own.
+         Reclassify log rows ingested before this existed. -->
+    <changeSet id="053-static-ua-add-seo-bots" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('DataForSeoBot', 'Other Bots', 'DataForSeoBot', 'DataForSeoBot', 101),
+            ('SEOJuice', 'Other Bots', 'SEOJuice', 'SEOJuice', 102),
+            ('GoldorankBot', 'Other Bots', 'GoldorankBot', 'GoldorankBot', 103),
+            ('Semrush SiteAuditBot', 'Other Bots', 'Semrush SiteAuditBot', 'SiteAuditBot', 104),
+            ('SemrushDocResearchBot', 'Other Bots', 'SemrushDocResearchBot', 'SemrushDocResearchBot', 105),
+            ('KeywordsEverywhere', 'Other Bots', 'KeywordsEverywhere', 'keywordseverywhere', 106),
+            ('RanksaysBot', 'Other Bots', 'RanksaysBot', 'RanksaysBot', 107),
+            ('NautemoBot', 'Other Bots', 'NautemoBot', 'NautemoBot', 108),
+            ('keys.so', 'Other Bots', 'keys.so', 'keys-so-bot', 109);
+            UPDATE cloudfront_logs SET ua_name = 'DataForSeoBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%DataForSeoBot%';
+            UPDATE cloudfront_logs SET ua_name = 'SEOJuice'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%SEOJuice%';
+            UPDATE cloudfront_logs SET ua_name = 'GoldorankBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%GoldorankBot%';
+            UPDATE cloudfront_logs SET ua_name = 'Semrush SiteAuditBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%SiteAuditBot%';
+            UPDATE cloudfront_logs SET ua_name = 'SemrushDocResearchBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%SemrushDocResearchBot%';
+            UPDATE cloudfront_logs SET ua_name = 'KeywordsEverywhere'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%keywordseverywhere%';
+            UPDATE cloudfront_logs SET ua_name = 'RanksaysBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%RanksaysBot%';
+            UPDATE cloudfront_logs SET ua_name = 'NautemoBot'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%NautemoBot%';
+            UPDATE cloudfront_logs SET ua_name = 'keys.so'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%keys-so-bot%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
