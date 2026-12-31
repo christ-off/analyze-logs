@@ -1,7 +1,7 @@
 ## Instructions
 
 - Keep it simple stupid
-- Don't be sycophant
+- Give your honest assessment: when you disagree or see a problem, say so and explain why
 - The tool uses SQLLite and manage its structure using Liquibase
 - commit and push on main branch using the current identity
 - Ensure that test coverage is relevant
