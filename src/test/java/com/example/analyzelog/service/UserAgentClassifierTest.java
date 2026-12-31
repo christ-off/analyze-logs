@@ -107,6 +107,7 @@ class UserAgentClassifierTest {
         "'Iceshrimp/2023.12.14 (https://peculiar.florist)', Fediverse",
         "'Firefish/20240630 (https://firefish.lol/)', Fediverse",
         "'SummalyBot/5.2.5', Fediverse",
+        "'got (https://github.com/sindresorhus/got)', Fediverse",
         "'Mozilla/5.0 (compatible; preview) Summerflare/1 ( https://github.com/misskey-dev/summerflare)', Fediverse",
         "'Yumechi-no-Kuni-Proxy-Worker (+https://forge.yumechi.jp)', Yumechi Proxy",
         // Social

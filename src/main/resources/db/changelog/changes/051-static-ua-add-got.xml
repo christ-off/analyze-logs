@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Summaly (Misskey link previews, already classified as SummalyBot) sends a HEAD with the
+         default user agent of the Node 'got' client, in the same second as its SummalyBot GET.
+         Log rows carry the consolidated 'Fediverse' ua_name (see 034). -->
+    <changeSet id="051-static-ua-add-got" author="analyze-logs">
+        <sql>
+            INSERT INTO static_ua (ua_name, ua_group, ua_label, pattern, sort_order) VALUES
+            ('got', 'Fediverse', 'Fediverse', 'sindresorhus/got', 100);
+            UPDATE cloudfront_logs SET ua_name = 'Fediverse'
+            WHERE ua_name = 'Unknown' AND user_agent LIKE '%sindresorhus/got%';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
