@@ -3,14 +3,14 @@
 - Keep it simple stupid
 - Give your honest assessment: when you disagree or see a problem, say so and explain why
 - The tool uses SQLLite and manage its structure using Liquibase
-- commit and push on main branch using the current identity
+- Commit using the current identity
 - Ensure that test coverage is relevant
 - When upgrading cover maven, javascript and github actions
 - The current logs are stored in project root logs.db
 
 ## Git workflow
 
-- Commit and push directly on the `master` branch, unless told otherwise.
+- `master` is the main branch of this project: commit and push directly on it, unless told otherwise.
 - Do not create feature branches or open pull requests unless explicitly asked.
 
 ## GitHub Actions
