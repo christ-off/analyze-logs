@@ -58,5 +58,6 @@
     <include file="db/changelog/changes/051-static-ua-add-got.xml"/>
     <include file="db/changelog/changes/052-static-ua-add-intelx.xml"/>
     <include file="db/changelog/changes/053-static-ua-add-seo-bots.xml"/>
+    <include file="db/changelog/changes/054-static-ua-seznambot-to-search-bots.xml"/>
 
 </databaseChangeLog>

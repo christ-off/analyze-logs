@@ -78,6 +78,7 @@ class UserAgentClassifierTest {
         "'DuckDuckBot/1.1', DuckDuckBot",
         "'Mozilla/5.0 (compatible; xAI-SearchBot/1.0; https://x.ai)', xAI-SearchBot",
         "'Mozilla/5.0 (compatible; Qwantbot/1.0)', Qwantbot",
+        "'Mozilla/5.0 (compatible; SeznamBot/4.0; https://o-seznam.cz/napoveda/vyhledavani/en/seznambot-crawler/)', SeznamBot",
         // Security scanners
         "'Mozilla/5.0 (compatible; WellKnownBot/0.1)', WellKnownBot",
         "'Mozilla/5.0 (compatible; CensysInspect/1.1)', Censys Scanner",
