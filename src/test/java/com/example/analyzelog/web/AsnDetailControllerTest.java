@@ -22,6 +22,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @WebMvcTest(AsnDetailController.class)
@@ -121,5 +122,15 @@ class AsnDetailControllerTest {
         assertThat(mvc.get().uri("/api/asn-detail/report")
                 .param("asn", "24940").param("from", "2026-12-16").param("to", "2026-12-17").exchange())
                 .hasStatus(404);
+    }
+
+    @Test
+    void reportIs400WhenAsnIsNotNumeric() {
+        assertThat(mvc.get().uri("/api/asn-detail/report")
+                .param("asn", "<script>alert(1)</script>")
+                .param("from", "2026-12-16").param("to", "2026-12-17").exchange())
+                .hasStatus(400);
+
+        verifyNoInteractions(reportService);
     }
 }

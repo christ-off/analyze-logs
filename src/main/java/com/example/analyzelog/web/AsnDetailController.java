@@ -60,7 +60,8 @@ class AsnDetailController extends DetailControllerBase {
             @RequestParam String asn,
             @RequestParam String from, @RequestParam String to) {
         var range = range(from, to);
-        String safeAsn = asn.replaceAll("\\W", "");
+        // Rebuilt from a number: nothing from the request text reaches the report (400 if not numeric).
+        String safeAsn = Long.toString(Long.parseLong(asn));
         SecurityScanReport report = reportService.asnReport(safeAsn, range.from(), range.to());
         if (report.isEmpty()) {
             return ResponseEntity.notFound().build();
